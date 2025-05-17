@@ -1,24 +1,45 @@
-import logo from './logo.svg';
-import './App.css';
+import React, { useState } from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+
+// Import layout components
+import Header from './components/layout/Header';
+import Footer from './components/layout/Footer';
+import ColorPalette from './components/common/ColorPalette';
+
+// Import pages
+import Home from './pages/Home';
 
 function App() {
+  const [showColorPalette, setShowColorPalette] = useState(true);
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
+    <Router>
+      <div className="flex flex-col min-h-screen">
+        <ToastContainer position="top-right" autoClose={5000} hideProgressBar={false} />
+        
+        {/* Color Palette Toggle Button */}
+        <button 
+          className="fixed bottom-4 right-4 z-50 bg-primary-600 text-white p-2 rounded-full shadow-lg hover:bg-primary-700"
+          onClick={() => setShowColorPalette(!showColorPalette)}
         >
-          Learn React
-        </a>
-      </header>
-    </div>
+          {showColorPalette ? '×' : '🎨'}
+        </button>
+        
+        {/* Color Palette */}
+        {showColorPalette && <ColorPalette />}
+        
+        <Header />
+        <main className="flex-grow">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            {/* Add more routes as we build them */}
+          </Routes>
+        </main>
+        <Footer />
+      </div>
+    </Router>
   );
 }
 
