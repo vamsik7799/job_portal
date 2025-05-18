@@ -9,12 +9,18 @@ const ColorPalette = () => {
       name: "GitLab Inspired",
       description: "Deep purple background with orange and teal accents",
       colors: {
-        primary: "#FF6E40", // GitLab orange
-        secondary: "#4B2E83", // Deep purple (background)
+        primary: "#4B2E83", // GitLab orange
+        secondary: "#FF6E40", // Deep purple (background)
         accent: "#55C0C0", // Teal accent
         background: "#FFFFFF", // White background
         surface: "#F9F9F9", // Light gray surface
         text: "#2E2E2E", // Dark text
+       // primary: "#FF6E40", // GitLab orange
+       // secondary: "#4B2E83", // Deep purple (background)
+       // accent: "#55C0C0", // Teal accent
+       // background: "#FFFFFF", // White background
+       // surface: "#F9F9F9", // Light gray surface
+       // text: "#2E2E2E", // Dark text
       }
     },
     {

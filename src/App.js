@@ -10,6 +10,7 @@ import ColorPalette from './components/common/ColorPalette';
 
 // Import pages
 import Home from './pages/Home';
+import FindJobs from './pages/FindJobs'; // Add this import
 
 function App() {
   const [showColorPalette, setShowColorPalette] = useState(true);
@@ -34,6 +35,7 @@ function App() {
         <main className="flex-grow">
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/jobs" element={<FindJobs />} /> {/* Add this route */}
             {/* Add more routes as we build them */}
           </Routes>
         </main>
