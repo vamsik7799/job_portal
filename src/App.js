@@ -11,7 +11,8 @@ import ColorPalette from './components/common/ColorPalette';
 // Import pages
 import Home from './pages/Home';
 import FindJobs from './pages/FindJobs'; // Add this import
-
+import Login from  './pages/Login';
+        
 function App() {
   const [showColorPalette, setShowColorPalette] = useState(true);
 
@@ -36,6 +37,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/jobs" element={<FindJobs />} /> {/* Add this route */}
+            <Route path="/login" element={<Login />} /> {/* Add this route */}
             {/* Add more routes as we build them */}
           </Routes>
         </main>

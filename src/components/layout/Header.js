@@ -25,6 +25,9 @@ const Header = () => {
               <Link to="/employers" className="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:border-primary-500 hover:text-gray-700">
                 For Employers
               </Link>
+              <Link to="/login" className="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:border-primary-500 hover:text-gray-700">
+                Login
+              </Link>
               <Link to="/about" className="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:border-primary-500 hover:text-gray-700">
                 About
               </Link>
