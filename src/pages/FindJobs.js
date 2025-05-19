@@ -1,10 +1,7 @@
-// Enhanced FindJobs.js with AI placeholders and modular structure
+// Enhanced FindJobs.js with real job data from Job_postings.json
 import React, { useState, useEffect } from 'react';
 import {
-  Search, MapPin, DollarSign, Clock, Star, BookmarkPlus, Bookmark,
-  Brain, Building, ChevronDown, X, Briefcase, Eye, ExternalLink,
-  Send, Share, AlertCircle, CheckCircle, Filter, MoreVertical,
-  Users, TrendingUp
+  Search, MapPin, BookmarkPlus, Bookmark
 } from 'lucide-react';
 
 const FindJobs = () => {
@@ -19,28 +16,49 @@ const FindJobs = () => {
   const [savedJobs, setSavedJobs] = useState(new Set());
   const [selectedJob, setSelectedJob] = useState(null);
   const [appliedJobs, setAppliedJobs] = useState(new Set());
+  //const response = await fetch('http://localhost:5000/jobs');
 
-  const mockJobs = [
-    // Same mock job data (trimmed for brevity)
-  ];
 
   useEffect(() => {
+  const fetchJobs = async () => {
     setLoading(true);
-    setTimeout(() => {
-      setJobs(mockJobs);
-      setSelectedJob(mockJobs[0]);
-      setLoading(false);
-    }, 1000);
-  }, []);
+    try {
+      const response = await fetch('http://localhost:5000/jobs');
+      const data = await response.json();
 
-  const handleSearch = async () => {
+      const mappedJobs = data.map((job, index) => ({
+        id: job.id || index + 1,
+        title: job.title,
+        company: job.company_name || 'Unknown Company',
+        location: job.location || 'Remote',
+        salary: job.normalized_salary
+          ? `$${Number(job.normalized_salary).toLocaleString()}/year`
+          : 'Not disclosed',
+        badges: [job.formatted_work_type, job.remote_allowed === '1.0' ? 'Remote' : null].filter(Boolean),
+        aboutJob: job.description,
+        job_url: job.job_posting_url
+      }));
+
+      setJobs(mappedJobs);
+      setSelectedJob(mappedJobs[0] || null);
+    } catch (err) {
+      console.error('Error fetching jobs:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchJobs();
+}, []);
+
+
+  const handleSearch = () => {
     setLoading(true);
-    // Placeholder for AI-enhanced search
     setTimeout(() => {
-      const filteredJobs = mockJobs.filter(job =>
+      const filteredJobs = jobs.filter(job =>
         job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         job.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.skills.some(skill => skill.toLowerCase().includes(searchQuery.toLowerCase()))
+        job.description.toLowerCase().includes(searchQuery.toLowerCase())
       );
       setJobs(filteredJobs);
       setSelectedJob(filteredJobs[0] || null);
@@ -61,7 +79,6 @@ const FindJobs = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Hero Search Section */}
       <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-16">
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-4xl font-bold mb-4">Let's find your dream job</h1>
@@ -96,9 +113,7 @@ const FindJobs = () => {
         </div>
       </div>
 
-      {/* Main Section */}
       <div className="max-w-6xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Job List */}
         <div className="md:col-span-2 space-y-6">
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold">Recommended Jobs</h2>
@@ -142,7 +157,6 @@ const FindJobs = () => {
           )}
         </div>
 
-        {/* Job Details */}
         <div>
           {selectedJob ? (
             <div className="bg-white p-6 border rounded-lg shadow">
@@ -152,10 +166,20 @@ const FindJobs = () => {
               <div className="text-sm text-gray-600 whitespace-pre-line mb-4">
                 {selectedJob.aboutJob}
               </div>
+              {selectedJob.job_url && (
+                <a
+                  href={selectedJob.job_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block mt-4 text-blue-600 underline"
+                >
+                  View original job posting
+                </a>
+              )}
               <button
                 onClick={() => handleApplyToJob(selectedJob)}
                 disabled={appliedJobs.has(selectedJob.id)}
-                className={`w-full py-2 mt-2 rounded-md text-white font-semibold ${appliedJobs.has(selectedJob.id) ? 'bg-green-600 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
+                className={`w-full py-2 mt-4 rounded-md text-white font-semibold ${appliedJobs.has(selectedJob.id) ? 'bg-green-600 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
               >
                 {appliedJobs.has(selectedJob.id) ? 'Applied' : 'Apply Now'}
               </button>

@@ -8,6 +8,7 @@
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^13.5.0",
     "axios": "^1.9.0",
+    "concurrently": "^9.1.2",
     "formik": "^2.4.6",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
@@ -20,7 +21,9 @@
     "yup": "^1.6.1"
   },
   "scripts": {
-    "start": "react-scripts start",
+    "start": "concurrently \"npm run react-start\" \"npm run json-server\"",
+    "react-start": "react-scripts start",
+    "json-server": "json-server --watch backend/data/job_postings100.json --port 5000",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"

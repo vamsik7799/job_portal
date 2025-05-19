@@ -30,7 +30,7 @@ function App() {
         </button>
         
         {/* Color Palette */}
-        {showColorPalette && <ColorPalette />}
+        {/*{showColorPalette && <ColorPalette />}*/}
         
         <Header />
         <main className="flex-grow">
