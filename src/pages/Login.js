@@ -112,6 +112,40 @@ const Login = () => {
     setSuccessMessage('');
     
     try {
+      // Try backend API first
+      const response = await fetch('http://localhost:3001/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        localStorage.setItem('authToken', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        
+        if (formData.rememberMe) {
+          localStorage.setItem('rememberUser', 'true');
+        }
+        
+        setSuccessMessage('Login successful! Redirecting...');
+        
+        setTimeout(() => {
+          navigateToDashboard();
+        }, 1500);
+      } else {
+        setErrors({ submit: data.message || 'Login failed' });
+      }
+    } catch (error) {
+      // Fallback to demo mode if backend is not available
+      console.log('Backend not available, using demo mode');
+      
       // Demo credentials check
       if (formData.email === 'demo@workethnic.com' && formData.password === 'password123') {
         // Simulate successful login
@@ -134,13 +168,9 @@ const Login = () => {
         }, 1500);
       } else {
         setErrors({ 
-          submit: 'Invalid credentials. Try demo@workethnic.com / password123' 
+          submit: 'Invalid credentials. Try demo@workethnic.com / password123 or start the backend server' 
         });
       }
-    } catch (error) {
-      setErrors({ 
-        submit: 'Login failed. Please try again.' 
-      });
     } finally {
       setIsLoading(false);
     }
