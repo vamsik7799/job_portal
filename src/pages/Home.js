@@ -24,10 +24,16 @@ const Home = () => {
                   Get Started
                 </Link>
                 <Link
+                  to="/Postjob"
+                  className="px-8 py-3 border border-white text-base font-medium rounded-md text-white bg-transparent hover:bg-white hover:text-primary-700"
+                >
+                  Post Jobs
+                </Link>
+                <Link
                   to="/jobs"
                   className="px-8 py-3 border border-white text-base font-medium rounded-md text-white bg-transparent hover:bg-white hover:text-primary-700"
                 >
-                  Browse Jobs
+                  Find Jobs
                 </Link>
               </div>
             </div>
