@@ -1,7 +1,8 @@
-// Updated App.js with ThemeProvider integration
+// Updated App.js with ThemeProvider and GoogleOAuthProvider integration
 import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import 'react-toastify/dist/ReactToastify.css';
 
 // Import layout components
@@ -17,50 +18,51 @@ import Login from './pages/Login';
 
 // Import globals styles
 import './styles/globals.css';
-        
+
+const clientId = process.env.REACT_APP_GOOGLE_CLIENT_ID;
+
 function App() {
-  const [showColorPalette, setShowColorPalette] = useState(false); // Changed to false by default
+  const [showColorPalette, setShowColorPalette] = useState(false);
 
   return (
-    <ThemeProvider>
-      <Router>
-        <div className="flex flex-col min-h-screen">
-          <ToastContainer 
-            position="top-right" 
-            autoClose={5000} 
-            hideProgressBar={false}
-            newestOnTop={false}
-            closeOnClick
-            rtl={false}
-            pauseOnFocusLoss
-            draggable
-            pauseOnHover
-            theme="light"
-          />
-          {/* Color Palette - Now properly integrated */}
-          {showColorPalette && <ColorPalette />}
-          
-          <Header />
-          <main className="flex-grow">
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/jobs" element={<FindJobs />} />
-              <Route path="/browse-jobs" element={<FindJobs />} /> {/* Alternative route */}
-              <Route path="/login" element={<Login />} />
-              <Route path="/signin" element={<Login />} /> {/* Alternative route */}
-              <Route path="/postjob" element={<PostJob />} />
-              {/* Add more routes as needed */}
-              <Route path="*" element={<NotFoundPage />} /> {/* 404 page */}
-            </Routes>
-          </main>
-          <Footer />
-        </div>
-      </Router>
-    </ThemeProvider>
+    <GoogleOAuthProvider clientId={clientId}>
+      <ThemeProvider>
+        <Router>
+          <div className="flex flex-col min-h-screen">
+            <ToastContainer 
+              position="top-right" 
+              autoClose={5000} 
+              hideProgressBar={false}
+              newestOnTop={false}
+              closeOnClick
+              rtl={false}
+              pauseOnFocusLoss
+              draggable
+              pauseOnHover
+              theme="light"
+            />
+            {showColorPalette && <ColorPalette />}
+            
+            <Header />
+            <main className="flex-grow">
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/jobs" element={<FindJobs />} />
+                <Route path="/browse-jobs" element={<FindJobs />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/signin" element={<Login />} />
+                <Route path="/postjob" element={<PostJob />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </main>
+            <Footer />
+          </div>
+        </Router>
+      </ThemeProvider>
+    </GoogleOAuthProvider>
   );
 }
 
-// Simple 404 Component
 const NotFoundPage = () => {
   return (
     <div className="flex items-center justify-center min-h-96">
