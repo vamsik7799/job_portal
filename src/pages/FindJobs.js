@@ -48,6 +48,7 @@ const FindJobs = () => {
 
   const { theme } = useTheme();
   const colors = theme?.colors ?? {};
+ 
 
   // Extract unique values for dropdowns
   const extractDropdownData = useCallback((jobsData) => {
@@ -386,8 +387,11 @@ const FindJobs = () => {
           animate={{ opacity: 1 }}
           className="text-center"
         >
-          <div className="animate-spin h-12 w-12 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-lg">Finding amazing opportunities for you...</p>
+          <div 
+            className="animate-spin h-12 w-12 border-4 border-t-transparent rounded-full mx-auto mb-4"
+            style={{ borderColor: `${colors.primary} transparent transparent transparent` }}
+          ></div>
+          <p className="text-lg" style={{ color: colors.text }}>Finding amazing opportunities for you...</p>
         </motion.div>
       </div>
     );
@@ -398,10 +402,14 @@ const FindJobs = () => {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: colors.background }}>
         <div className="text-center">
-          <p className="text-red-500 mb-4">{error}</p>
+          <p className="mb-4" style={{ color: colors.error }}>{error}</p>
           <button
             onClick={fetchJobs}
-            className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
+            className="px-4 py-2 rounded-md transition-colors"
+            style={{ 
+              backgroundColor: colors.primary,
+              color: colors.background
+            }}
           >
             Try Again
           </button>
@@ -413,7 +421,7 @@ const FindJobs = () => {
   return (
     <div className="min-h-screen" style={{ backgroundColor: colors.background, color: colors.text }}>
       {/* Header with Search */}
-      <div className="pt-12 pb-10" style={{ backgroundColor: colors.primary, color: colors.primaryText }}>
+      <div className="pt-12 pb-10 text-white" style={{ background: `linear-gradient(135deg, ${colors.primary} 0%, ${colors.primaryDark} 100%)` }}>
         <div className="max-w-6xl mx-auto px-4">
           <div className="text-center mb-8">
             <motion.h1 
@@ -440,13 +448,18 @@ const FindJobs = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => setShowJobSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowJobSuggestions(false), 200)}
-                className="w-full pl-10 pr-10 py-3 rounded-lg border-0 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                style={{ color: 'black' }}
+                className="w-full pl-10 pr-10 py-3 rounded-lg border-0 focus:outline-none focus:ring-2 transition-colors"
+                style={{ 
+                  color: colors.text,
+                  backgroundColor: colors.background,
+                  focusRingColor: colors.primary
+                }}
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-3 text-gray-500 hover:text-gray-700"
+                  className="absolute right-3 top-3 hover:opacity-70 transition-opacity"
+                  style={{ color: colors.gray500 }}
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -454,18 +467,25 @@ const FindJobs = () => {
 
               {/* Job/Skills Suggestions */}
               {showJobSuggestions && filteredJobSuggestions.length > 0 && (
-                <div className="absolute left-0 right-0 top-14 bg-white shadow-lg rounded-lg z-50 max-h-60 overflow-y-auto border">
+                <div 
+                  className="absolute left-0 right-0 top-14 shadow-lg rounded-lg z-50 max-h-60 overflow-y-auto border"
+                  style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}
+                >
                   {filteredJobSuggestions.map((suggestion, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center gap-2 px-4 py-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-b-0"
+                      className="flex items-center gap-2 px-4 py-3 hover:bg-opacity-50 cursor-pointer text-sm border-b last:border-b-0 transition-colors"
+                      style={{ 
+                        borderColor: colors.gray200,
+                        ':hover': { backgroundColor: colors.gray50 }
+                      }}
                       onClick={() => {
                         setSearchQuery(suggestion);
                         setShowJobSuggestions(false);
                       }}
                     >
-                      <Search className="h-4 w-4 text-gray-500 flex-shrink-0" />
-                      <span className="text-gray-800">{suggestion}</span>
+                      <Search className="h-4 w-4 flex-shrink-0" style={{ color: colors.gray500 }} />
+                      <span style={{ color: colors.text }}>{suggestion}</span>
                     </div>
                   ))}
                 </div>
@@ -482,13 +502,18 @@ const FindJobs = () => {
                 onChange={(e) => setLocationQuery(e.target.value)}
                 onFocus={() => setShowLocationSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowLocationSuggestions(false), 200)}
-                className="w-full pl-10 pr-10 py-3 rounded-lg border-0 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                style={{ color: 'black' }}
+                className="w-full pl-10 pr-10 py-3 rounded-lg border-0 focus:outline-none focus:ring-2 transition-colors"
+                style={{ 
+                  color: colors.text,
+                  backgroundColor: colors.background,
+                  focusRingColor: colors.primary
+                }}
               />
               {locationQuery && (
                 <button
                   onClick={() => setLocationQuery('')}
-                  className="absolute right-3 top-3 text-gray-500 hover:text-gray-700"
+                  className="absolute right-3 top-3 hover:opacity-70 transition-opacity"
+                  style={{ color: colors.gray500 }}
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -496,18 +521,25 @@ const FindJobs = () => {
 
               {/* Location Suggestions */}
               {showLocationSuggestions && filteredLocationSuggestions.length > 0 && (
-                <div className="absolute left-0 right-0 top-14 bg-white shadow-lg rounded-lg z-50 max-h-60 overflow-y-auto border">
+                <div 
+                  className="absolute left-0 right-0 top-14 shadow-lg rounded-lg z-50 max-h-60 overflow-y-auto border"
+                  style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}
+                >
                   {filteredLocationSuggestions.map((location, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center gap-2 px-4 py-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-b-0"
+                      className="flex items-center gap-2 px-4 py-3 hover:bg-opacity-50 cursor-pointer text-sm border-b last:border-b-0 transition-colors"
+                      style={{ 
+                        borderColor: colors.gray200,
+                        ':hover': { backgroundColor: colors.gray50 }
+                      }}
                       onClick={() => {
                         setLocationQuery(location);
                         setShowLocationSuggestions(false);
                       }}
                     >
-                      <MapPin className="h-4 w-4 text-gray-500 flex-shrink-0" />
-                      <span className="text-gray-800">{location}</span>
+                      <MapPin className="h-4 w-4 flex-shrink-0" style={{ color: colors.gray500 }} />
+                      <span style={{ color: colors.text }}>{location}</span>
                     </div>
                   ))}
                 </div>
@@ -517,7 +549,11 @@ const FindJobs = () => {
             {/* Search Button */}
             <button
               onClick={handleSearch}
-              className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-colors bg-orange-500 hover:bg-orange-600 text-white"
+              className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-colors"
+              style={{
+                backgroundColor: colors.accent,
+                color: colors.background
+              }}
             >
               <Search className="h-5 w-5" />
               Search
@@ -527,17 +563,22 @@ const FindJobs = () => {
       </div>
 
       {/* Always Visible Filters Panel */}
-      <div className="border-b" style={{ backgroundColor: colors.surface, borderColor: colors.border }}>
+      <div className="border-b" style={{ backgroundColor: colors.surface, borderColor: colors.gray200 }}>
         <div className="max-w-6xl mx-auto px-4 py-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
             {/* Job Type Filter */}
             <div>
-              <label className="block text-sm font-medium mb-2">Job Type</label>
+              <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Job Type</label>
               <select
                 value={filters.jobType}
                 onChange={(e) => setFilters(prev => ({ ...prev, jobType: e.target.value }))}
-                className="w-full p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                style={{ backgroundColor: colors.background, borderColor: colors.border }}
+                className="w-full p-2 border rounded-md focus:outline-none focus:ring-2 transition-colors"
+                style={{ 
+                  backgroundColor: colors.background, 
+                  borderColor: colors.gray300,
+                  color: colors.text,
+                  focusRingColor: colors.primary
+                }}
               >
                 <option value="">All Types</option>
                 <option value="full-time">Full Time</option>
@@ -549,12 +590,17 @@ const FindJobs = () => {
 
             {/* Minimum Salary Filter */}
             <div>
-              <label className="block text-sm font-medium mb-2">Minimum Salary</label>
+              <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Minimum Salary</label>
               <select
                 value={filters.salary}
                 onChange={(e) => setFilters(prev => ({ ...prev, salary: e.target.value }))}
-                className="w-full p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                style={{ backgroundColor: colors.background, borderColor: colors.border }}
+                className="w-full p-2 border rounded-md focus:outline-none focus:ring-2 transition-colors"
+                style={{ 
+                  backgroundColor: colors.background, 
+                  borderColor: colors.gray300,
+                  color: colors.text,
+                  focusRingColor: colors.primary
+                }}
               >
                 <option value="">Any Salary</option>
                 <option value="40000">$40,000+</option>
@@ -566,12 +612,17 @@ const FindJobs = () => {
 
             {/* Posted Within Filter */}
             <div>
-              <label className="block text-sm font-medium mb-2">Posted Within</label>
+              <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Posted Within</label>
               <select
                 value={filters.postedWithin}
                 onChange={(e) => setFilters(prev => ({ ...prev, postedWithin: e.target.value }))}
-                className="w-full p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                style={{ backgroundColor: colors.background, borderColor: colors.border }}
+                className="w-full p-2 border rounded-md focus:outline-none focus:ring-2 transition-colors"
+                style={{ 
+                  backgroundColor: colors.background, 
+                  borderColor: colors.gray300,
+                  color: colors.text,
+                  focusRingColor: colors.primary
+                }}
               >
                 <option value="">Any Time</option>
                 <option value="1">Last 24 hours</option>
@@ -582,15 +633,16 @@ const FindJobs = () => {
 
             {/* Work Style */}
             <div>
-              <label className="block text-sm font-medium mb-2">Work Style</label>
+              <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Work Style</label>
               <label className="flex items-center">
                 <input
                   type="checkbox"
                   checked={filters.remote}
                   onChange={(e) => setFilters(prev => ({ ...prev, remote: e.target.checked }))}
                   className="mr-2 rounded"
+                  style={{ accentColor: colors.primary }}
                 />
-                Remote only
+                <span style={{ color: colors.text }}>Remote only</span>
               </label>
             </div>
           </div>
@@ -599,11 +651,12 @@ const FindJobs = () => {
           <div className="flex justify-between items-center">
             <button
               onClick={clearFilters}
-              className="text-sm text-blue-600 hover:text-blue-800 underline"
+              className="text-sm underline hover:opacity-80 transition-opacity"
+              style={{ color: colors.primary }}
             >
               Clear all filters
             </button>
-            <div className="text-sm font-medium">
+            <div className="text-sm font-medium" style={{ color: colors.text }}>
               {filteredJobs.length} jobs found
             </div>
           </div>
@@ -615,20 +668,25 @@ const FindJobs = () => {
         {/* Results Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
           <div>
-            <h2 className="text-2xl font-bold">Recommended Jobs</h2>
-            <p className="text-gray-600 mt-1">
+            <h2 className="text-2xl font-bold" style={{ color: colors.text }}>Recommended Jobs</h2>
+            <p className="mt-1" style={{ color: colors.gray600 }}>
               {filteredJobs.length} jobs found
             </p>
           </div>
 
           {/* Sort Dropdown */}
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600">Sort by:</span>
+            <span className="text-sm" style={{ color: colors.gray600 }}>Sort by:</span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              style={{ backgroundColor: colors.background, borderColor: colors.border }}
+              className="p-2 border rounded-md focus:outline-none focus:ring-2 transition-colors"
+              style={{ 
+                backgroundColor: colors.background, 
+                borderColor: colors.gray300,
+                color: colors.text,
+                focusRingColor: colors.primary
+              }}
             >
               <option value="relevance">Relevance</option>
               <option value="date">Date Posted</option>
@@ -650,41 +708,51 @@ const FindJobs = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
                     className={`rounded-lg p-4 border cursor-pointer transition-all duration-200 hover:shadow-md ${
-                      selectedJob?.id === job.id ? 'ring-2 ring-blue-500' : ''
+                      selectedJob?.id === job.id ? 'ring-2' : ''
                     }`}
                     style={{ 
                       backgroundColor: selectedJob?.id === job.id ? colors.surface : colors.background,
-                      borderColor: selectedJob?.id === job.id ? colors.primary : colors.border
+                      borderColor: selectedJob?.id === job.id ? colors.primary : colors.gray200,
+                      ringColor: colors.primary
                     }}
                     onClick={() => handleJobSelect(job)}
                   >
                     <div className="flex justify-between items-start mb-3">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-bold text-lg leading-tight">{job.title}</h3>
+                          <h3 className="font-bold text-lg leading-tight" style={{ color: colors.text }}>{job.title}</h3>
                           {appliedJobs.has(job.id) && (
-                            <span className="text-xs px-2 py-1 bg-green-100 text-green-800 rounded-full">
+                            <span 
+                              className="text-xs px-2 py-1 rounded-full"
+                              style={{ 
+                                backgroundColor: `${colors.success}20`,
+                                color: colors.success
+                              }}
+                            >
                               Applied
                             </span>
                           )}
                         </div>
-                        <p className="text-sm text-gray-600 mb-1">{job.company}</p>
-                        <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
+                        <p className="text-sm mb-1" style={{ color: colors.gray600 }}>{job.company}</p>
+                        <div className="flex items-center gap-2 text-sm mb-2" style={{ color: colors.gray500 }}>
                           <MapPin className="h-4 w-4" />
                           {job.location}
                         </div>
-                        <div className="flex items-center gap-2 text-sm text-gray-600 mb-3">
+                        <div className="flex items-center gap-2 text-sm mb-3" style={{ color: colors.gray600 }}>
                           <DollarSign className="h-4 w-4" />
                           {job.salary}
                         </div>
                       </div>
                       <button
                         onClick={(e) => toggleSaveJob(job.id, e)}
-                        className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                        className="p-2 rounded-full transition-colors"
+                        style={{ 
+                          backgroundColor: savedJobs.has(job.id) ? colors.gray100 : 'transparent'
+                        }}
                       >
                         {savedJobs.has(job.id) ? 
-                          <Bookmark className="h-5 w-5 text-blue-500" /> : 
-                          <BookmarkPlus className="h-5 w-5 text-gray-400" />
+                          <Bookmark className="h-5 w-5" style={{ color: colors.primary }} /> : 
+                          <BookmarkPlus className="h-5 w-5" style={{ color: colors.gray400 }} />
                         }
                       </button>
                     </div>
@@ -694,7 +762,11 @@ const FindJobs = () => {
                       {job.badges.slice(0, 3).map((badge, i) => (
                         <span 
                           key={i} 
-                          className="text-xs px-2 py-1 rounded-full bg-blue-100 text-blue-800"
+                          className="text-xs px-2 py-1 rounded-full"
+                          style={{
+                            backgroundColor: `${colors.primary}20`,
+                            color: colors.primary
+                          }}
                         >
                           {badge}
                         </span>
@@ -704,10 +776,10 @@ const FindJobs = () => {
                     {/* Match Score */}
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 text-sm">
-                        <Star className="h-4 w-4 text-yellow-500" />
-                        <span className="font-medium">{job.matchScore}% match</span>
+                        <Star className="h-4 w-4" style={{ color: colors.warning }} />
+                        <span className="font-medium" style={{ color: colors.text }}>{job.matchScore}% match</span>
                       </div>
-                      <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <div className="flex items-center gap-1 text-xs" style={{ color: colors.gray500 }}>
                         <Clock className="h-3 w-3" />
                         {new Date(job.postedDate).toLocaleDateString()}
                       </div>
@@ -721,17 +793,27 @@ const FindJobs = () => {
                     <button
                       onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                       disabled={currentPage === 1}
-                      className="px-3 py-1 rounded border disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-3 py-1 rounded border disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      style={{
+                        backgroundColor: colors.background,
+                        borderColor: colors.gray300,
+                        color: colors.text
+                      }}
                     >
                       Previous
                     </button>
-                    <span className="px-3 py-1">
+                    <span className="px-3 py-1" style={{ color: colors.text }}>
                       Page {currentPage} of {totalPages}
                     </span>
                     <button
                       onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                       disabled={currentPage === totalPages}
-                      className="px-3 py-1 rounded border disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-3 py-1 rounded border disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      style={{
+                        backgroundColor: colors.background,
+                        borderColor: colors.gray300,
+                        color: colors.text
+                      }}
                     >
                       Next
                     </button>
@@ -740,14 +822,18 @@ const FindJobs = () => {
               </>
             ) : (
               <div className="text-center py-12">
-                <Briefcase className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No jobs found</h3>
-                <p className="text-gray-600 mb-4">
+                <Briefcase className="h-16 w-16 mx-auto mb-4" style={{ color: colors.gray300 }} />
+                <h3 className="text-lg font-semibold mb-2" style={{ color: colors.text }}>No jobs found</h3>
+                <p className="mb-4" style={{ color: colors.gray600 }}>
                   Try adjusting your search criteria or removing some filters
                 </p>
                 <button
                   onClick={clearFilters}
-                  className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
+                  className="px-4 py-2 rounded-md transition-colors"
+                  style={{
+                    backgroundColor: colors.primary,
+                    color: colors.background
+                  }}
                 >
                   Clear Filters
                 </button>
@@ -766,18 +852,24 @@ const FindJobs = () => {
                   exit={{ opacity: 0, x: -20 }}
                   className="sticky top-4"
                 >
-                  <div className="rounded-lg border p-6 shadow-sm" style={{ backgroundColor: colors.surface, borderColor: colors.border }}>
+                  <div className="rounded-lg border p-6 shadow-sm" style={{ backgroundColor: colors.surface, borderColor: colors.gray200 }}>
                     {/* Job Header */}
                     <div className="flex justify-between items-start mb-6">
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-2">
-                          <h1 className="text-2xl font-bold">{selectedJob.title}</h1>
-                          <span className="text-sm px-3 py-1 rounded-full bg-yellow-100 text-yellow-800">
+                          <h1 className="text-2xl font-bold" style={{ color: colors.text }}>{selectedJob.title}</h1>
+                          <span 
+                            className="text-sm px-3 py-1 rounded-full"
+                            style={{
+                              backgroundColor: `${colors.warning}20`,
+                              color: colors.warning
+                            }}
+                          >
                             {selectedJob.matchScore}% match
                           </span>
                         </div>
                         
-                        <div className="flex items-center gap-4 text-gray-600 mb-4">
+                        <div className="flex items-center gap-4 mb-4" style={{ color: colors.gray600 }}>
                           <div className="flex items-center gap-1">
                             <Building className="h-4 w-4" />
                             <span className="font-medium">{selectedJob.company}</span>
@@ -802,7 +894,11 @@ const FindJobs = () => {
                           {selectedJob.badges.map((badge, i) => (
                             <span 
                               key={i} 
-                              className="px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800"
+                              className="px-3 py-1 rounded-full text-sm font-medium"
+                              style={{
+                                backgroundColor: `${colors.primary}20`,
+                                color: colors.primary
+                              }}
                             >
                               {badge}
                             </span>
@@ -814,11 +910,12 @@ const FindJobs = () => {
                       <div className="flex gap-2 ml-4">
                         <button
                           onClick={(e) => toggleSaveJob(selectedJob.id, e)}
-                          className={`p-2 rounded-full border transition-colors ${
-                            savedJobs.has(selectedJob.id) 
-                              ? 'bg-blue-50 border-blue-200 text-blue-600' 
-                              : 'border-gray-300 text-gray-600 hover:bg-gray-50'
-                          }`}
+                          className="p-2 rounded-full border transition-colors"
+                          style={{
+                            backgroundColor: savedJobs.has(selectedJob.id) ? `${colors.primary}10` : 'transparent',
+                            borderColor: savedJobs.has(selectedJob.id) ? colors.primary : colors.gray300,
+                            color: savedJobs.has(selectedJob.id) ? colors.primary : colors.gray600
+                          }}
                         >
                           {savedJobs.has(selectedJob.id) ? 
                             <Bookmark className="h-5 w-5" /> : 
@@ -831,7 +928,7 @@ const FindJobs = () => {
                     {/* Skills Section */}
                     {selectedJob.skills.length > 0 && (
                       <div className="mb-6">
-                        <h3 className="font-semibold mb-3 flex items-center gap-2">
+                        <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: colors.text }}>
                           <Award className="h-5 w-5" />
                           Skills & Technologies
                         </h3>
@@ -839,7 +936,11 @@ const FindJobs = () => {
                           {selectedJob.skills.map((skill, i) => (
                             <span 
                               key={i}
-                              className="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm font-medium"
+                              className="px-3 py-1 rounded-full text-sm font-medium"
+                              style={{
+                                backgroundColor: `${colors.primary}10`,
+                                color: colors.primary
+                              }}
                             >
                               {skill}
                             </span>
@@ -850,9 +951,9 @@ const FindJobs = () => {
 
                     {/* Job Description */}
                     <div className="mb-6">
-                      <h3 className="font-semibold mb-3">Job Description</h3>
+                      <h3 className="font-semibold mb-3" style={{ color: colors.text }}>Job Description</h3>
                       <div className="prose max-w-none">
-                        <p className="text-gray-700 leading-relaxed whitespace-pre-line">
+                        <p className="leading-relaxed whitespace-pre-line" style={{ color: colors.gray700 }}>
                           {selectedJob.description}
                         </p>
                       </div>
@@ -861,12 +962,12 @@ const FindJobs = () => {
                     {/* Requirements Section */}
                     {selectedJob.requirements.length > 0 && (
                       <div className="mb-6">
-                        <h3 className="font-semibold mb-3">Requirements</h3>
+                        <h3 className="font-semibold mb-3" style={{ color: colors.text }}>Requirements</h3>
                         <ul className="space-y-2">
                           {selectedJob.requirements.map((req, i) => (
                             <li key={i} className="flex items-start gap-2">
-                              <span className="text-blue-500 mt-1">•</span>
-                              <span className="text-gray-700">{req}</span>
+                              <span className="mt-1" style={{ color: colors.primary }}>•</span>
+                              <span style={{ color: colors.gray700 }}>{req}</span>
                             </li>
                           ))}
                         </ul>
@@ -876,12 +977,16 @@ const FindJobs = () => {
                     {/* Benefits Section */}
                     {selectedJob.benefits.length > 0 && (
                       <div className="mb-6">
-                        <h3 className="font-semibold mb-3">Benefits</h3>
+                        <h3 className="font-semibold mb-3" style={{ color: colors.text }}>Benefits</h3>
                         <div className="flex flex-wrap gap-2">
                           {selectedJob.benefits.map((benefit, i) => (
                             <span 
                               key={i}
-                              className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm"
+                              className="px-3 py-1 rounded-full text-sm"
+                              style={{
+                                backgroundColor: `${colors.success}10`,
+                                color: colors.success
+                              }}
                             >
                               {benefit}
                             </span>
@@ -892,9 +997,9 @@ const FindJobs = () => {
 
                     {/* Company Info */}
                     {selectedJob.companySize && selectedJob.companySize !== 'Unknown' && (
-                      <div className="mb-6 p-4 bg-gray-50 rounded-lg">
-                        <h3 className="font-semibold mb-2">About the Company</h3>
-                        <div className="flex items-center gap-2 text-gray-600">
+                      <div className="mb-6 p-4 rounded-lg" style={{ backgroundColor: colors.gray50 }}>
+                        <h3 className="font-semibold mb-2" style={{ color: colors.text }}>About the Company</h3>
+                        <div className="flex items-center gap-2" style={{ color: colors.gray600 }}>
                           <Users className="h-4 w-4" />
                           <span>Company size: {selectedJob.companySize}</span>
                         </div>
@@ -902,15 +1007,15 @@ const FindJobs = () => {
                     )}
 
                     {/* Action Buttons */}
-                    <div className="flex gap-3 pt-6 border-t" style={{ borderColor: colors.border }}>
+                    <div className="flex gap-3 pt-6 border-t" style={{ borderColor: colors.gray200 }}>
                       <button
                         onClick={() => handleApplyToJob(selectedJob)}
                         disabled={appliedJobs.has(selectedJob.id)}
-                        className={`flex-1 flex items-center justify-center gap-2 py-3 px-6 rounded-lg font-semibold transition-colors ${
-                          appliedJobs.has(selectedJob.id) 
-                            ? 'cursor-not-allowed opacity-75 bg-green-500 text-white' 
-                            : 'bg-blue-600 hover:bg-blue-700 text-white'
-                        }`}
+                        className="flex-1 flex items-center justify-center gap-2 py-3 px-6 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-75"
+                        style={{
+                          backgroundColor: appliedJobs.has(selectedJob.id) ? colors.success : colors.primary,
+                          color: colors.background
+                        }}
                       >
                         {appliedJobs.has(selectedJob.id) ? (
                           <>
@@ -928,7 +1033,12 @@ const FindJobs = () => {
                       {selectedJob.job_url && (
                         <button
                           onClick={() => window.open(selectedJob.job_url, '_blank', 'noopener,noreferrer')}
-                          className="px-4 py-3 border border-gray-300 rounded-lg font-semibold hover:bg-gray-50 transition-colors"
+                          className="px-4 py-3 border rounded-lg font-semibold transition-colors"
+                          style={{
+                            borderColor: colors.gray300,
+                            color: colors.gray700,
+                            backgroundColor: colors.background
+                          }}
                         >
                           <ExternalLink className="h-5 w-5" />
                         </button>
@@ -936,9 +1046,9 @@ const FindJobs = () => {
                     </div>
 
                     {/* Application Tips */}
-                    <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-                      <h4 className="font-semibold text-blue-900 mb-2">💡 Application Tips</h4>
-                      <ul className="text-sm text-blue-800 space-y-1">
+                    <div className="mt-6 p-4 rounded-lg" style={{ backgroundColor: `${colors.primary}10` }}>
+                      <h4 className="font-semibold mb-2" style={{ color: colors.primary }}>💡 Application Tips</h4>
+                      <ul className="text-sm space-y-1" style={{ color: colors.primary }}>
                         <li>• Tailor your resume to highlight relevant skills mentioned above</li>
                         <li>• Research {selectedJob.company} before applying</li>
                         <li>• Prepare examples of your work that demonstrate the required skills</li>
@@ -950,12 +1060,13 @@ const FindJobs = () => {
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="flex items-center justify-center h-96 rounded-lg border-2 border-dashed border-gray-300"
+                  className="flex items-center justify-center h-96 rounded-lg border-2 border-dashed"
+                  style={{ borderColor: colors.gray300 }}
                 >
                   <div className="text-center">
-                    <Briefcase className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold mb-2">Select a job to view details</h3>
-                    <p className="text-gray-600">
+                    <Briefcase className="h-16 w-16 mx-auto mb-4" style={{ color: colors.gray300 }} />
+                    <h3 className="text-lg font-semibold mb-2" style={{ color: colors.text }}>Select a job to view details</h3>
+                    <p style={{ color: colors.gray600 }}>
                       Click on any job from the list to see more information
                     </p>
                   </div>
@@ -967,29 +1078,29 @@ const FindJobs = () => {
 
         {/* Quick Stats Footer */}
         <div className="mt-12 grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="text-center p-4 rounded-lg bg-white border">
-            <div className="text-2xl font-bold text-blue-600">
+          <div className="text-center p-4 rounded-lg border" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
+            <div className="text-2xl font-bold" style={{ color: colors.primary }}>
               {filteredJobs.length}
             </div>
-            <div className="text-sm text-gray-600">Available Jobs</div>
+            <div className="text-sm" style={{ color: colors.gray600 }}>Available Jobs</div>
           </div>
-          <div className="text-center p-4 rounded-lg bg-white border">
-            <div className="text-2xl font-bold text-green-600">
+          <div className="text-center p-4 rounded-lg border" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
+            <div className="text-2xl font-bold" style={{ color: colors.success }}>
               {savedJobs.size}
             </div>
-            <div className="text-sm text-gray-600">Saved Jobs</div>
+            <div className="text-sm" style={{ color: colors.gray600 }}>Saved Jobs</div>
           </div>
-          <div className="text-center p-4 rounded-lg bg-white border">
-            <div className="text-2xl font-bold text-orange-600">
+          <div className="text-center p-4 rounded-lg border" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
+            <div className="text-2xl font-bold" style={{ color: colors.accent }}>
               {appliedJobs.size}
             </div>
-            <div className="text-sm text-gray-600">Applications</div>
+            <div className="text-sm" style={{ color: colors.gray600 }}>Applications</div>
           </div>
-          <div className="text-center p-4 rounded-lg bg-white border">
-            <div className="text-2xl font-bold text-purple-600">
+          <div className="text-center p-4 rounded-lg border" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
+            <div className="text-2xl font-bold" style={{ color: colors.warning }}>
               {viewedJobs.size}
             </div>
-            <div className="text-sm text-gray-600">Jobs Viewed</div>
+            <div className="text-sm" style={{ color: colors.gray600 }}>Jobs Viewed</div>
           </div>
         </div>
       </div>

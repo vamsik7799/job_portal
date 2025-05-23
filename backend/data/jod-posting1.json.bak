@@ -1,0 +1,139 @@
+
+    {
+      "id": "bea8",
+      "title": "aa",
+      "company_name": "aa",
+      "location": "aa",
+      "department": "aa",
+      "min_salary": "",
+      "max_salary": "",
+      "currency": "USD",
+      "salary_period": "YEARLY",
+      "work_type": "FULL_TIME",
+      "remote_allowed": false,
+      "experience_level": "SENIOR",
+      "industry": "",
+      "description": "qsxassqxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "responsibilities": [
+        "wqxqsxqs"
+      ],
+      "requirements": [],
+      "nice_to_have": [],
+      "required_skills": [],
+      "preferred_skills": [],
+      "benefits": [],
+      "application_deadline": "",
+      "contact_email": "",
+      "application_instructions": "",
+      "job_id": "1747959025666",
+      "posted_time": 1747959025666,
+      "formatted_work_type": "FULL_TIME",
+      "normalized_salary": "",
+      "salary_display": "Competitive salary",
+      "skills": [],
+      "job_posting_url": "",
+      "application_url": "",
+      "application_type": "ComplexOnsiteApply",
+      "compensation_type": "BASE_SALARY",
+      "posted_date": "2025-05-23T00:10:25.666Z"
+    },
+    {
+      "id": "8a57",
+      "title": "TEST",
+      "company_name": "TEST",
+      "location": "TEST",
+      "department": "test",
+      "min_salary": "",
+      "max_salary": "",
+      "currency": "USD",
+      "salary_period": "YEARLY",
+      "work_type": "FULL_TIME",
+      "remote_allowed": true,
+      "experience_level": "ENTRY",
+      "industry": "Technology",
+      "description": "TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST ",
+      "responsibilities": [
+        "TEST"
+      ],
+      "requirements": [
+        "TEST"
+      ],
+      "nice_to_have": [],
+      "required_skills": [
+        "Azure"
+      ],
+      "preferred_skills": [
+        "Data Science"
+      ],
+      "benefits": [
+        "Health Insurance"
+      ],
+      "application_deadline": "2025-05-24",
+      "contact_email": "",
+      "application_instructions": "",
+      "job_id": "1747976894706",
+      "posted_time": 1747976894706,
+      "formatted_work_type": "FULL_TIME",
+      "normalized_salary": "",
+      "salary_display": "Competitive salary",
+      "skills": [
+        "Azure",
+        "Data Science"
+      ],
+      "job_posting_url": "",
+      "application_url": "",
+      "application_type": "ComplexOnsiteApply",
+      "compensation_type": "BASE_SALARY",
+      "posted_date": "2025-05-23T05:08:14.706Z"
+    },
+    {
+      "id": "de04",
+      "title": "TEST",
+      "company_name": "TEST",
+      "location": "TEST",
+      "department": "test",
+      "min_salary": "",
+      "max_salary": "",
+      "currency": "USD",
+      "salary_period": "YEARLY",
+      "work_type": "FULL_TIME",
+      "remote_allowed": true,
+      "experience_level": "ENTRY",
+      "industry": "Technology",
+      "description": "TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST TEST ",
+      "responsibilities": [
+        "TEST"
+      ],
+      "requirements": [
+        "TEST"
+      ],
+      "nice_to_have": [],
+      "required_skills": [
+        "Azure"
+      ],
+      "preferred_skills": [
+        "Data Science"
+      ],
+      "benefits": [
+        "Health Insurance"
+      ],
+      "application_deadline": "2025-05-24",
+      "contact_email": "",
+      "application_instructions": "",
+      "job_id": "1747976895936",
+      "posted_time": 1747976895936,
+      "formatted_work_type": "FULL_TIME",
+      "normalized_salary": "",
+      "salary_display": "Competitive salary",
+      "skills": [
+        "Azure",
+        "Data Science"
+      ],
+      "job_posting_url": "",
+      "application_url": "",
+      "application_type": "ComplexOnsiteApply",
+      "compensation_type": "BASE_SALARY",
+      "posted_date": "2025-05-23T05:08:15.936Z"
+    }
+  ]
+}
