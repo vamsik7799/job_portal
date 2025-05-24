@@ -2,6 +2,7 @@ import React, { useState, createContext, useContext, useEffect } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
 import axios from 'axios';
 import { motion } from 'framer-motion';
+import { ThemeProvider, useTheme } from '../components/common/ColorPalette';
 import { 
   Eye, 
   EyeOff, 
@@ -19,6 +20,7 @@ import {
   MapPin
 } from 'lucide-react';
 
+/*
 // Color scheme definition
 const jobPortalColorScheme = {
   name: "Job Portal Blue",
@@ -91,8 +93,8 @@ const ThemeProvider = ({ children }) => {
     </ThemeContext.Provider>
   );
 };
-
-const PortalSignupContent = () => {
+*/
+const SignupContent = () => {
   const { colors } = useTheme();
   const [currentStep, setCurrentStep] = useState(1);
   const [userType, setUserType] = useState('jobseeker');
@@ -108,6 +110,7 @@ const PortalSignupContent = () => {
     password: '',
     confirmPassword: '',
     companyName: '',
+    organization: '', // New field for employers
     jobTitle: '',
     experience: '',
     skills: '',
@@ -124,11 +127,13 @@ const PortalSignupContent = () => {
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
+    
     setFormData(prev => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
     
+    // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({
         ...prev,
@@ -163,6 +168,7 @@ const PortalSignupContent = () => {
       
       if (userType === 'employer') {
         if (!formData.companyName.trim()) newErrors.companyName = 'Company name is required';
+        if (!formData.organization.trim()) newErrors.organization = 'Organization is required';
       } else {
         if (!formData.jobTitle.trim()) newErrors.jobTitle = 'Current/desired job title is required';
         if (!formData.experience) newErrors.experience = 'Experience level is required';
@@ -646,28 +652,53 @@ const PortalSignupContent = () => {
       </div>
 
       {userType === 'employer' ? (
-        <div>
-          <label htmlFor="companyName" className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
-            Company Name *
-          </label>
-          <div className="relative">
-            <Building className="absolute left-3 top-3.5 h-5 w-5" style={{ color: colors.gray400 }} />
-            <input
-              id="companyName"
-              name="companyName"
-              type="text"
-              value={formData.companyName}
-              onChange={handleInputChange}
-              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
-                errors.companyName ? 'border-red-500' : 'border-gray-300'
-              }`}
-              placeholder="Your company name"
-            />
+        <>
+          <div>
+            <label htmlFor="companyName" className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+              Company Name *
+            </label>
+            <div className="relative">
+              <Building className="absolute left-3 top-3.5 h-5 w-5" style={{ color: colors.gray400 }} />
+              <input
+                id="companyName"
+                name="companyName"
+                type="text"
+                value={formData.companyName}
+                onChange={handleInputChange}
+                className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                  errors.companyName ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder="Your company name"
+              />
+            </div>
+            {errors.companyName && (
+              <p className="mt-1 text-sm text-red-600">{errors.companyName}</p>
+            )}
           </div>
-          {errors.companyName && (
-            <p className="mt-1 text-sm text-red-600">{errors.companyName}</p>
-          )}
-        </div>
+
+          <div>
+            <label htmlFor="organization" className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+              Organization *
+            </label>
+            <div className="relative">
+              <Building className="absolute left-3 top-3.5 h-5 w-5" style={{ color: colors.gray400 }} />
+              <input
+                id="organization"
+                name="organization"
+                type="text"
+                value={formData.organization}
+                onChange={handleInputChange}
+                className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                  errors.organization ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder="Department or organization unit"
+              />
+            </div>
+            {errors.organization && (
+              <p className="mt-1 text-sm text-red-600">{errors.organization}</p>
+            )}
+          </div>
+        </>
       ) : (
         <>
           <div>
@@ -940,12 +971,12 @@ const PortalSignupContent = () => {
 };
 
 // Main component that provides the theme context
-const PortalSignup = () => {
+const Signup = () => {
   return (
     <ThemeProvider>
-      <PortalSignupContent />
+      <SignupContent />
     </ThemeProvider>
   );
 };
 
-export default PortalSignup;
+export default Signup;
