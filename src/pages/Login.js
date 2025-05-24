@@ -111,7 +111,7 @@ const Login = () => {
           animate={{ opacity: 1, scale: 1 }} 
           transition={{ delay: 0.2 }}
         >
-          🔐 Sign in to WorkEthnic
+          🔐 Sign in
         </motion.h2>
         <form onSubmit={handleSubmit} className="space-y-5">
           <motion.input
@@ -137,13 +137,13 @@ const Login = () => {
           {errors.password && <p className="text-red-500 text-sm">{errors.password}</p>}
 
           <motion.button
-            type="submit"
-            disabled={isLoading}
-            whileTap={{ scale: 0.95 }}
-            className="w-full py-3 rounded-lg font-semibold transition-all duration-300"
-            style={{ backgroundColor: theme.primary, color: theme.primaryText }}
-          >
-            {isLoading ? 'Signing in...' : 'Sign in'}
+              type="submit"
+              disabled={isLoading}
+              whileTap={{ scale: 0.95 }}
+              className="w-full py-3 rounded-lg font-semibold transition-all duration-300"
+              style={{ backgroundColor: '#2563eb', color: '#fff', padding: '0.5rem 0.25rem'}} // <-- Changed here
+            >
+              {isLoading ? 'Signing in...' : 'Sign in'}
           </motion.button>
 
           {errors.submit && <p className="text-red-500 text-sm">{errors.submit}</p>}
