@@ -15,6 +15,7 @@ import Home from './pages/Home';
 import FindJobs from './pages/FindJobs'; 
 import PostJob from './pages/PostJob';  
 import Login from './pages/Login';
+import PortalSignup from './pages/PortalSignup';
 import EmployerDashboard from './pages/EmployerDashboard';
 
 // Import globals styles
@@ -51,7 +52,7 @@ function App() {
                 <Route path="/jobs" element={<FindJobs />} />
                 <Route path="/browse-jobs" element={<FindJobs />} />
                 <Route path="/login" element={<Login />} />
-                <Route path="/signin" element={<Login />} />
+                <Route path="/PortalSignup" element={<PortalSignup />} />
                 <Route path="/postjob" element={<PostJob />} />
                 <Route path="/EmployerDashboard" element={<EmployerDashboard />} />
                 <Route path="*" element={<NotFoundPage />} />
