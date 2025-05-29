@@ -88162,6 +88162,122 @@
       "application_type": "ComplexOnsiteApply",
       "compensation_type": "BASE_SALARY",
       "posted_date": "2025-05-23T05:24:37.094Z"
+    },
+    {
+      "id": "4de8",
+      "title": "TEST 0526",
+      "company_name": "TEST 0526",
+      "location": "TEST 0526",
+      "department": "TEST 0526",
+      "min_salary": "70",
+      "max_salary": "70",
+      "currency": "CAD",
+      "salary_period": "HOURLY",
+      "work_type": "CONTRACT",
+      "remote_allowed": true,
+      "experience_level": "SENIOR",
+      "industry": "Technology",
+      "description": "TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526",
+      "responsibilities": [
+        "TEST 0526TEST 0526"
+      ],
+      "requirements": [
+        "TEST 0526"
+      ],
+      "nice_to_have": [],
+      "required_skills": [
+        "C++",
+        "Java",
+        "TypeScript"
+      ],
+      "preferred_skills": [
+        "SASS",
+        "React",
+        "HTML",
+        "Vue.js"
+      ],
+      "benefits": [
+        "Life Insurance"
+      ],
+      "application_deadline": "2025-05-26",
+      "contact_email": "HR@test.com",
+      "application_instructions": "TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526TEST 0526",
+      "job_id": "1748282942142",
+      "posted_time": 1748282942142,
+      "formatted_work_type": "CONTRACT",
+      "normalized_salary": "70",
+      "salary_display": "CAD $70 - $70/hourly",
+      "skills": [
+        "C++",
+        "Java",
+        "TypeScript",
+        "SASS",
+        "React",
+        "HTML",
+        "Vue.js"
+      ],
+      "job_posting_url": "",
+      "application_url": "",
+      "application_type": "ComplexOnsiteApply",
+      "compensation_type": "BASE_SALARY",
+      "posted_date": "2025-05-26T18:09:02.142Z"
+    },
+    {
+      "id": "c852",
+      "title": "test",
+      "company_name": "test",
+      "location": "test",
+      "department": "test",
+      "min_salary": "232",
+      "max_salary": "23232",
+      "currency": "CAD",
+      "salary_period": "MONTHLY",
+      "work_type": "CONTRACT",
+      "remote_allowed": true,
+      "experience_level": "MID",
+      "industry": "Real Estate",
+      "description": "vsdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddvasdv adsadgvb gx sgggggggggggggggggggggggggggggggggggggz",
+      "responsibilities": [
+        ""
+      ],
+      "requirements": [],
+      "nice_to_have": [],
+      "required_skills": [
+        "C#",
+        "TypeScript",
+        "Ruby",
+        "Go"
+      ],
+      "preferred_skills": [
+        "Java",
+        "Rust",
+        "C++"
+      ],
+      "benefits": [
+        "Dental Insurance"
+      ],
+      "application_deadline": "",
+      "contact_email": "",
+      "application_instructions": "",
+      "job_id": "1748284388360",
+      "posted_time": 1748284388360,
+      "formatted_work_type": "CONTRACT",
+      "normalized_salary": "23232",
+      "salary_display": "CAD $232 - $23,232/monthly",
+      "skills": [
+        "C#",
+        "TypeScript",
+        "Ruby",
+        "Go",
+        "Java",
+        "Rust",
+        "C++"
+      ],
+      "job_posting_url": "",
+      "application_url": "",
+      "application_type": "ComplexOnsiteApply",
+      "compensation_type": "BASE_SALARY",
+      "posted_date": "2025-05-26T18:33:08.360Z"
     }
   ]
 }

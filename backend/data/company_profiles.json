@@ -1,0 +1,46 @@
+{
+  "companies": [
+    {
+      "id": "comp_001",
+      "company_name": "Atlantic Healthcare Systems",
+      "overview": "Atlantic Healthcare Systems is a leading healthcare technology company focused on improving patient outcomes through innovative digital solutions. We combine cutting-edge technology with deep healthcare expertise to create products that make a real difference in people's lives.",
+      "website": "https://atlantichealthcaresystems.com",
+      "industry": "Healthcare Technology",
+      "company_size": "1,001-5,000 employees",
+      "headquarters": "Vancouver, BC, Canada",
+      "specialties": [
+        "Healthcare Technology",
+        "Digital Health Solutions",
+        "Patient Management Systems"
+      ],
+      "locations": [
+        {
+          "type": "Primary",
+          "address": "1200 West Pender Street, Vancouver, BC V6E 2S9",
+          "isPrimary": true
+        }
+      ],
+      "contact_email": "careers@atlantichealthcaresystems.com",
+      "contact_phone": "+1 (604) 555-0123",
+      "linkedin_url": "https://linkedin.com/company/atlantic-healthcare-systems",
+      "twitter_url": "https://twitter.com/atlantichealthcare",
+      "facebook_url": "https://facebook.com/atlantichealthcaresystems",
+      "founded_year": 2010,
+      "employee_count": 2500,
+      "benefits": [
+        "Comprehensive Health Insurance",
+        "Dental & Vision Coverage",
+        "RRSP Retirement Plan"
+      ],
+      "culture": [
+        "Innovation-driven",
+        "Patient-focused",
+        "Collaborative teamwork"
+      ],
+      "is_verified": true,
+      "company_logo": null,
+      "created_at": "2024-01-15T10:30:00Z",
+      "updated_at": "2024-12-20T14:45:00Z"
+    }
+  ]
+}

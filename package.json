@@ -25,7 +25,7 @@
   "scripts": {
     "start": "concurrently \"npm run react-start\" \"npm run json-server\"",
     "react-start": "react-scripts start",
-    "json-server": "json-server --watch backend/data/job_postings100.json --port 5000",
+    "json-server": "json-server --watch backend/data/job_postings100.json backend/data/company_profiles.json --port 5000",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"

@@ -17,6 +17,7 @@ import PostJob from './pages/PostJob';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import EmployerDashboard from './pages/EmployerDashboard';
+import CompanyProfile from './pages/CompanyProfile'; 
 
 // Import globals styles
 import './styles/globals.css';
@@ -55,6 +56,7 @@ function App() {
                 <Route path="/register" element={<Signup />} />
                 <Route path="/postjob" element={<PostJob />} />
                 <Route path="/EmployerDashboard" element={<EmployerDashboard />} />
+                <Route path="/CompanyProfile" element={<CompanyProfile />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </main>
