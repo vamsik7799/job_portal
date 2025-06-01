@@ -1,8 +1,9 @@
-import React, { useState, createContext, useContext, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
+
 import axios from 'axios';
-import { motion } from 'framer-motion';
-import { ThemeProvider, useTheme } from '../components/common/ColorPalette';
+//import { motion } from 'framer-motion';
+import { useTheme } from '../components/common/ColorPalette';
 import { 
   Eye, 
   EyeOff, 
@@ -20,81 +21,7 @@ import {
   MapPin
 } from 'lucide-react';
 
-/*
-// Color scheme definition
-const jobPortalColorScheme = {
-  name: "Job Portal Blue",
-  description: "Professional blue scheme for job portal",
-  colors: {
-    primary: "#0283c6",
-    secondary: "#101828",
-    accent: "#FF5722",
-    background: "#FFFFFF",
-    surface: "#F7F9FC",
-    text: "#1A1D1F",
-    success: "#10B981",
-    warning: "#F59E0B",
-    error: "#EF4444",
-    primaryLight: "#E6F0FF",
-    primaryDark: "#1D41B8",
-    gray50: "#F9FAFB",
-    gray100: "#F3F4F6",
-    gray200: "#E5E7EB",
-    gray300: "#D1D5DB",
-    gray400: "#9CA3AF",
-    gray500: "#6B7280",
-    gray600: "#4B5563",
-    gray700: "#374151",
-    gray800: "#1F2937",
-    gray900: "#111827",
-  }
-};
-
-// Theme Context
-const ThemeContext = createContext();
-
-const useTheme = () => {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useTheme must be used within a ThemeProvider');
-  }
-  return context;
-};
-
-// Theme Provider Component
-const ThemeProvider = ({ children }) => {
-  const [theme, setTheme] = useState(jobPortalColorScheme);
-
-  useEffect(() => {
-    applyColorScheme(theme);
-  }, [theme]);
-
-  const applyColorScheme = (scheme) => {
-    const root = document.documentElement;
-    
-    Object.entries(scheme.colors).forEach(([key, value]) => {
-      const cssVar = `--color-${key.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
-      root.style.setProperty(cssVar, value);
-    });
-
-    root.style.setProperty(
-      '--gradient-primary', 
-      `linear-gradient(135deg, ${scheme.colors.primary} 0%, ${scheme.colors.primaryDark} 100%)`
-    );
-    root.style.setProperty(
-      '--gradient-hero', 
-      `linear-gradient(135deg, ${scheme.colors.primary} 0%, #162F94 100%)`
-    );
-  };
-
-  return (
-    <ThemeContext.Provider value={{ theme, setTheme, colors: theme.colors }}>
-      {children}
-    </ThemeContext.Provider>
-  );
-};
-*/
-const SignupContent = () => {
+const Signup = () => {
   const { colors } = useTheme();
   const [currentStep, setCurrentStep] = useState(1);
   const [userType, setUserType] = useState('jobseeker');
@@ -200,7 +127,7 @@ const SignupContent = () => {
     setSuccessMessage('');
     
     try {
-      const response = await fetch('http://localhost:3001/api/auth/register', {
+      const response = await fetch('http://localhost:3001/api/save-signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -216,7 +143,7 @@ const SignupContent = () => {
         localStorage.setItem('authToken', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         setSuccessMessage('Registration successful! Redirecting to dashboard...');
-        setTimeout(() => navigateToDashboard(), 1500);
+        setTimeout(() => window.location.href = '/signup', 1500);
       } else {
         setErrors({ submit: data.message || 'Registration failed' });
       }
@@ -234,7 +161,7 @@ const SignupContent = () => {
         localStorage.setItem('authToken', `demo-token-${Date.now()}`);
         localStorage.setItem('user', JSON.stringify(demoUser));
         setSuccessMessage('Registration successful! (Demo mode) Redirecting...');
-        setTimeout(() => navigateToDashboard(), 1500);
+        setTimeout(() => window.location.href = '/signup', 1500);
       } else {
         setErrors({ submit: 'Registration failed. Please check your details or start the backend server.' });
       }
@@ -242,7 +169,8 @@ const SignupContent = () => {
       setIsLoading(false);
     }
   };
-
+  
+  
   // Google SSO Integration (matching your login pattern)
   const googleSignup = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
@@ -282,7 +210,7 @@ const SignupContent = () => {
             localStorage.setItem('authToken', data.token || tokenResponse.access_token);
             localStorage.setItem('user', JSON.stringify(data.user));
             setSuccessMessage('Google registration successful! Redirecting...');
-            setTimeout(() => navigateToDashboard(), 1500);
+            setTimeout(() => window.location.href = '/signup', 1500);
           } else {
             // Move to step 2 with pre-filled data
             setCurrentStep(2);
@@ -299,7 +227,7 @@ const SignupContent = () => {
             role: userType
           }));
           setSuccessMessage('Google registration successful! (Demo mode) Redirecting...');
-          setTimeout(() => navigateToDashboard(), 1500);
+          setTimeout(() => window.location.href = '/signup', 1500);
         }
       } catch (err) {
         setErrors({ submit: 'Failed to fetch Google user info' });
@@ -312,7 +240,7 @@ const SignupContent = () => {
       setSsoLoading(null);
     },
   });
-
+  
   const handleSocialSignup = async (provider) => {
     setSsoLoading(provider);
     setErrors({});
@@ -339,6 +267,8 @@ const SignupContent = () => {
       }
     }
   };
+ 
+
 
   // Step 1: Personal Information
   const PersonalInfoStep = () => (
@@ -357,7 +287,6 @@ const SignupContent = () => {
           {successMessage}
         </div>
       )}
-
       {/* Error Message */}
       {errors.submit && (
         <div 
@@ -413,7 +342,7 @@ const SignupContent = () => {
             id="firstName"
             name="firstName"
             type="text"
-            value={formData.firstName}
+            value={formData.firstName || ''}
             onChange={handleInputChange}
             className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
               errors.firstName ? 'border-red-500' : 'border-gray-300'
@@ -424,7 +353,7 @@ const SignupContent = () => {
             <p className="mt-1 text-sm text-red-600">{errors.firstName}</p>
           )}
         </div>
-        
+
         <div>
           <label htmlFor="lastName" className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
             Last Name *
@@ -433,7 +362,7 @@ const SignupContent = () => {
             id="lastName"
             name="lastName"
             type="text"
-            value={formData.lastName}
+            value={formData.lastName || ''}
             onChange={handleInputChange}
             className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
               errors.lastName ? 'border-red-500' : 'border-gray-300'
@@ -445,7 +374,7 @@ const SignupContent = () => {
           )}
         </div>
       </div>
-
+      
       <div>
         <label htmlFor="email" className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
           Email Address *
@@ -456,7 +385,7 @@ const SignupContent = () => {
             id="email"
             name="email"
             type="email"
-            value={formData.email}
+            value={formData.email || ''}
             onChange={handleInputChange}
             className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
               errors.email ? 'border-red-500' : 'border-gray-300'
@@ -471,7 +400,7 @@ const SignupContent = () => {
           </p>
         )}
       </div>
-
+      
       <div>
         <label htmlFor="phone" className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
           Phone Number *
@@ -480,7 +409,7 @@ const SignupContent = () => {
           id="phone"
           name="phone"
           type="tel"
-          value={formData.phone}
+          value={formData.phone || ''}
           onChange={handleInputChange}
           className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
             errors.phone ? 'border-red-500' : 'border-gray-300'
@@ -491,7 +420,7 @@ const SignupContent = () => {
           <p className="mt-1 text-sm text-red-600">{errors.phone}</p>
         )}
       </div>
-
+      
       <button
         type="button"
         onClick={handleNext}
@@ -501,7 +430,7 @@ const SignupContent = () => {
         Continue
         <ArrowRight className="ml-2 h-5 w-5" />
       </button>
-
+      
       {/* Social Signup */}
       <div className="mt-6">
         <div className="relative">
@@ -575,7 +504,7 @@ const SignupContent = () => {
       </div>
     </div>
   );
-
+  
   // Step 2: Professional Information
   const ProfessionalInfoStep = () => (
     <div className="space-y-6">
@@ -598,7 +527,7 @@ const SignupContent = () => {
               id="password"
               name="password"
               type={showPassword ? 'text' : 'password'}
-              value={formData.password}
+              value={formData.password || ''}
               onChange={handleInputChange}
               className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
                 errors.password ? 'border-red-500' : 'border-gray-300'
@@ -629,7 +558,7 @@ const SignupContent = () => {
               id="confirmPassword"
               name="confirmPassword"
               type={showConfirmPassword ? 'text' : 'password'}
-              value={formData.confirmPassword}
+              value={formData.confirmPassword || ''}
               onChange={handleInputChange}
               className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
                 errors.confirmPassword ? 'border-red-500' : 'border-gray-300'
@@ -663,7 +592,7 @@ const SignupContent = () => {
                 id="companyName"
                 name="companyName"
                 type="text"
-                value={formData.companyName}
+                value={formData.companyName || ''}
                 onChange={handleInputChange}
                 className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
                   errors.companyName ? 'border-red-500' : 'border-gray-300'
@@ -686,7 +615,7 @@ const SignupContent = () => {
                 id="organization"
                 name="organization"
                 type="text"
-                value={formData.organization}
+                value={formData.organization || ''}
                 onChange={handleInputChange}
                 className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
                   errors.organization ? 'border-red-500' : 'border-gray-300'
@@ -711,7 +640,7 @@ const SignupContent = () => {
                 id="jobTitle"
                 name="jobTitle"
                 type="text"
-                value={formData.jobTitle}
+                value={formData.jobTitle || ''}
                 onChange={handleInputChange}
                 className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
                   errors.jobTitle ? 'border-red-500' : 'border-gray-300'
@@ -733,7 +662,7 @@ const SignupContent = () => {
               <select
                 id="experience"
                 name="experience"
-                value={formData.experience}
+                value={formData.experience || ''}
                 onChange={handleInputChange}
                 className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 appearance-none ${
                   errors.experience ? 'border-red-500' : 'border-gray-300'
@@ -763,7 +692,7 @@ const SignupContent = () => {
             id="location"
             name="location"
             type="text"
-            value={formData.location}
+            value={formData.location || ''}
             onChange={handleInputChange}
             className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2"
             placeholder="City, State/Country"
@@ -813,7 +742,7 @@ const SignupContent = () => {
           <textarea
             id="skills"
             name="skills"
-            value={formData.skills}
+            value={formData.skills || ''}
             onChange={handleInputChange}
             rows="3"
             className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2"
@@ -967,15 +896,6 @@ const SignupContent = () => {
         </div>
       </div>
     </div>
-  );
-};
-
-// Main component that provides the theme context
-const Signup = () => {
-  return (
-    <ThemeProvider>
-      <SignupContent />
-    </ThemeProvider>
   );
 };
 

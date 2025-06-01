@@ -46,6 +46,7 @@ const Header = () => {
             <Link to="/register" className="ml-3 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white transition-all" style={{ backgroundColor: colors.primary, borderColor: colors.primary }}>
               Sign up
             </Link>
+            
           </div>
           <div className="-mr-2 flex items-center md:hidden">
             <button onClick={() => setMobileMenuOpen(true)} className="inline-flex items-center justify-center p-2 rounded-md transition-colors" style={{ color: colors.gray400 }}>

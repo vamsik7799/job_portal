@@ -1,5 +1,5 @@
 // Solution 1: Enhanced ColorPalette.js with Theme Provider
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 
 // Color scheme definition
 const hyreColorScheme = {
@@ -122,8 +122,13 @@ export const ThemeProvider = ({ children }) => {
     return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
   };
 
+  const contextValue = useMemo(
+    () => ({ theme, setTheme, colors: theme.colors }),
+    [theme, setTheme]
+  );
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, colors: theme.colors }}>
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );

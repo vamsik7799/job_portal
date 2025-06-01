@@ -5,6 +5,7 @@ import { ToastContainer } from 'react-toastify';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import 'react-toastify/dist/ReactToastify.css';
 
+
 // Import layout components
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
@@ -18,6 +19,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import EmployerDashboard from './pages/EmployerDashboard';
 import CompanyProfile from './pages/CompanyProfile'; 
+import SignupSuccess from './pages/SignupSuccess';
 
 // Import globals styles
 import './styles/globals.css';
@@ -57,6 +59,7 @@ function App() {
                 <Route path="/postjob" element={<PostJob />} />
                 <Route path="/employers" element={<EmployerDashboard />} />
                 <Route path="/about" element={<CompanyProfile />} />
+                <Route path="/signup" element={<SignupSuccess />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </main>
