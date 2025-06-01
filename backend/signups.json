@@ -16,5 +16,41 @@
     "newsletterSubscribe": false,
     "userType": "jobseeker",
     "provider": "email"
+  },
+  {
+    "firstName": "Poornima",
+    "lastName": "Poornima",
+    "email": "Poornima.Gogi@gmail.com",
+    "phone": "4163014255",
+    "password": "psws@123",
+    "confirmPassword": "psws@123",
+    "companyName": "",
+    "organization": "",
+    "jobTitle": "de",
+    "experience": "mid",
+    "skills": "",
+    "location": "",
+    "agreeToTerms": true,
+    "newsletterSubscribe": true,
+    "userType": "jobseeker",
+    "provider": "email"
+  },
+  {
+    "firstName": "V",
+    "lastName": "Kode",
+    "email": "vkode@gmail.com",
+    "phone": "4163014257",
+    "password": "vkode@12",
+    "confirmPassword": "vkode@12",
+    "companyName": "",
+    "organization": "",
+    "jobTitle": "de",
+    "experience": "senior",
+    "skills": "",
+    "location": "",
+    "agreeToTerms": true,
+    "newsletterSubscribe": false,
+    "userType": "jobseeker",
+    "provider": "email"
   }
 ]

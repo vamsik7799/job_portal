@@ -9,7 +9,6 @@
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^13.5.0",
     "axios": "^1.9.0",
-    "concurrently": "^9.1.2",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
@@ -27,11 +26,13 @@
     "yup": "^1.6.1"
   },
   "scripts": {
-    "start": "concurrently \"npm run react-start\" \"npm run json-server\"",
+    "start": "concurrently \"npm run react-start\" \"npm run json-server\" \"npm run server\" ",
     "react-start": "react-scripts start",
     "json-server": "json-server --watch backend/data/job_postings100.json backend/data/company_profiles.json --port 5000",
     "build": "react-scripts build",
     "test": "react-scripts test",
+    "client": "npm --prefix src start",
+    "server": "node backend/server.js",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {
@@ -54,6 +55,7 @@
   },
   "devDependencies": {
     "autoprefixer": "^10.4.21",
+    "concurrently": "^9.1.2",
     "postcss": "^8.5.3",
     "tailwindcss": "^4.1.7"
   }
