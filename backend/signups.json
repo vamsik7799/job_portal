@@ -1,0 +1,20 @@
+[
+  {
+    "firstName": "Poornima",
+    "lastName": "Gogi",
+    "email": "Poornima.Gogi@gmail.com",
+    "phone": "4163014250",
+    "password": "pass@123",
+    "confirmPassword": "pass@123",
+    "companyName": "",
+    "organization": "",
+    "jobTitle": "soft",
+    "experience": "entry",
+    "skills": "",
+    "location": "",
+    "agreeToTerms": true,
+    "newsletterSubscribe": false,
+    "userType": "jobseeker",
+    "provider": "email"
+  }
+]

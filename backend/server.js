@@ -10,7 +10,7 @@ const connectDB = require('./config/database');
 const authRoutes = require('./routes/auth');
 
 // Connect to database
-connectDB();
+//connectDB();
 
 const app = express();
 
@@ -51,24 +51,9 @@ app.get('/api/health', (req, res) => {
 
 
 
-// Error handler
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({
-    success: false,
-    message: 'Something went wrong!',
-    error: process.env.NODE_ENV === 'development' ? err.message : {},
-  });
-});
-
 
 const PORT = process.env.PORT || 3001;
 
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-  console.log(`🌐 Frontend URL: ${process.env.FRONTEND_URL}`);
-  console.log(`📊 Environment: ${process.env.NODE_ENV}`);
-});
 
 // POST endpoint to save signup data
 app.post('/api/save-signup', (req, res) => {
@@ -98,6 +83,7 @@ app.post('/api/save-signup', (req, res) => {
 
 // (Optional) GET endpoint to view all signups
 app.get('/api/signups', (req, res) => {
+  console.log('Received signup:', req.body);
   const filePath = path.join(__dirname, 'signups.json');
   fs.readFile(filePath, (err, data) => {
     if (err) return res.json([]);
@@ -116,9 +102,25 @@ app.listen(PORT, () => {
 */
 
 // 404 handler
-app.use('*', (req, res) => {
+app.use((req, res) => {
   res.status(404).json({
     success: false,
     message: 'Route not found',
   });
+});
+
+// Error handler
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({
+    success: false,
+    message: 'Something went wrong!',
+    error: process.env.NODE_ENV === 'development' ? err.message : {},
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+  console.log(`🌐 Frontend URL: ${process.env.FRONTEND_URL}`);
+  console.log(`📊 Environment: ${process.env.NODE_ENV}`);
 });
