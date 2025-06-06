@@ -57,7 +57,7 @@ const PORT = process.env.PORT || 3001;
 
 // POST endpoint to save signup data
 app.post('/api/save-signup', (req, res) => {
-  console.log('Received signup:', req.body);
+  
   const userData = req.body;
   const filePath = path.join(__dirname, 'signups.json');
 
