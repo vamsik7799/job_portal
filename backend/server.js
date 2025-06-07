@@ -1,4 +1,5 @@
-﻿const express = require('express');
+﻿
+const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const cors = require('cors');
@@ -8,9 +9,9 @@ require('dotenv').config();
 
 const connectDB = require('./config/database');
 const authRoutes = require('./routes/auth');
-
+console.log('MONGODB_URI:', process.env.MONGODB_URI);
 // Connect to database
-//connectDB();
+connectDB();
 
 const app = express();
 
