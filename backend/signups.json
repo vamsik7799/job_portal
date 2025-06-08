@@ -52,5 +52,23 @@
     "newsletterSubscribe": false,
     "userType": "jobseeker",
     "provider": "email"
+  },
+  {
+    "firstName": "Ptt",
+    "lastName": "Ghh",
+    "email": "ptt.ghh@gmail.com",
+    "phone": "416301423",
+    "password": "pttGhh@12",
+    "confirmPassword": "pttGhh@12",
+    "companyName": "",
+    "organization": "",
+    "jobTitle": "Cyber security engineer",
+    "experience": "mid",
+    "skills": "",
+    "location": "",
+    "agreeToTerms": true,
+    "newsletterSubscribe": false,
+    "userType": "jobseeker",
+    "provider": "email"
   }
 ]
