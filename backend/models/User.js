@@ -1,3 +1,4 @@
+/*
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
@@ -87,5 +88,28 @@ userSchema.methods.toJSON = function() {
   delete user.password;
   return user;
 };
+
+module.exports = mongoose.model('User', userSchema);
+*/
+
+const mongoose = require('mongoose');
+
+const userSchema = new mongoose.Schema({
+  firstName: String,
+  lastName: String,
+  email: { type: String, required: true, unique: true },
+  phone: String,
+  password: String, // For production, use password_hash and hash it!
+  companyName: String,
+  organization: String,
+  jobTitle: String,
+  experience: String,
+  skills: String,
+  location: String,
+  agreeToTerms: Boolean,
+  newsletterSubscribe: Boolean,
+  userType: String,
+  provider: String
+}, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);

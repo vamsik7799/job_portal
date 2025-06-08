@@ -1,7 +1,7 @@
 ﻿
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
+//const fs = require('fs');
+//const path = require('path');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
@@ -55,35 +55,25 @@ app.get('/api/health', (req, res) => {
 
 const PORT = process.env.PORT || 3001;
 
-
+const User = require('./models/User');
 // POST endpoint to save signup data
-app.post('/api/save-signup', (req, res) => {
+app.post('/api/save-signup', async (req, res) => {
   
-  const userData = req.body;
-  const filePath = path.join(__dirname, 'signups.json');
-
-  // Read existing signups or start with an empty array
-  fs.readFile(filePath, (err, data) => {
-    let signups = [];
-    if (!err && data.length > 0) {
-      try {
-        signups = JSON.parse(data);
-      } catch (e) {
-        signups = [];
-      }
+  try {
+    // For production, hash the password before saving!
+    const user = new User(req.body);
+    await user.save();
+    res.json({ success: true, user, message: 'Signup data saved!' });
+  } catch (err) {
+    if (err.code === 11000) { // Duplicate email
+      return res.status(400).json({ success: false, message: 'Email already registered.' });
     }
-    signups.push(userData);
-
-    fs.writeFile(filePath, JSON.stringify(signups, null, 2), (err) => {
-      if (err) {
-        return res.status(500).json({ success: false, message: 'Failed to save signup data.' });
-      }
-      res.json({ success: true, message: 'Signup data saved!' });
-    });
-  });
+    res.status(500).json({ success: false, message: 'Failed to save signup data.', error: err.message });
+  }
 });
 
 // (Optional) GET endpoint to view all signups
+/*
 app.get('/api/signups', (req, res) => {
   console.log('Received signup:', req.body);
   const filePath = path.join(__dirname, 'signups.json');
@@ -96,7 +86,7 @@ app.get('/api/signups', (req, res) => {
     }
   });
 });
-
+*/
 /*
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
