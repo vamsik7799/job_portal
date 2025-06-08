@@ -70,5 +70,41 @@
     "newsletterSubscribe": false,
     "userType": "jobseeker",
     "provider": "email"
+  },
+  {
+    "firstName": "xxx",
+    "lastName": "yyy",
+    "email": "xxx.yyy@gmail.com",
+    "phone": "4163014235",
+    "password": "xxxYYY@12",
+    "confirmPassword": "xxxYYY@12",
+    "companyName": "",
+    "organization": "",
+    "jobTitle": "Developer",
+    "experience": "entry",
+    "skills": "",
+    "location": "",
+    "agreeToTerms": true,
+    "newsletterSubscribe": false,
+    "userType": "jobseeker",
+    "provider": "email"
+  },
+  {
+    "firstName": "abc",
+    "lastName": "def",
+    "email": "abc.def@gmail.com",
+    "phone": "+14163014250",
+    "password": "abcDEF@12",
+    "confirmPassword": "abcDEF@12",
+    "companyName": "",
+    "organization": "",
+    "jobTitle": "Tech lead",
+    "experience": "senior",
+    "skills": "",
+    "location": "",
+    "agreeToTerms": true,
+    "newsletterSubscribe": false,
+    "userType": "jobseeker",
+    "provider": "email"
   }
 ]

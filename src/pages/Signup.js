@@ -748,7 +748,7 @@ const Signup = () => {
         localStorage.setItem('authToken', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         setSuccessMessage('Registration successful! Redirecting to dashboard...');
-        setTimeout(() => window.location.href = '/dashboard', 1500);
+        setTimeout(() => window.location.href = '/signup', 1500);
       } else {
         setErrors({ submit: data.message || 'Registration failed' });
       }
@@ -766,7 +766,7 @@ const Signup = () => {
         localStorage.setItem('authToken', `demo-token-${Date.now()}`);
         localStorage.setItem('user', JSON.stringify(demoUser));
         setSuccessMessage('Registration successful! (Demo mode) Redirecting...');
-        setTimeout(() => window.location.href = '/dashboard', 1500);
+        setTimeout(() => window.location.href = '/signup', 5000);
       } else {
         setErrors({ submit: 'Registration failed. Please check your details or start the backend server.' });
       }
