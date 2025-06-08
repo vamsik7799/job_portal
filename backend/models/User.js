@@ -93,6 +93,7 @@ module.exports = mongoose.model('User', userSchema);
 */
 
 const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
   firstName: String,
@@ -108,8 +109,20 @@ const userSchema = new mongoose.Schema({
   location: String,
   agreeToTerms: Boolean,
   newsletterSubscribe: Boolean,
-  userType: String,
+  userType: { type: String, enum: ['jobseeker', 'employer'], default: 'jobseeker' },
   provider: String
 }, { timestamps: true });
+
+userSchema.pre('save', async function(next) {
+  if (!this.isModified('password')) return next();
+  
+  try {
+    const salt = await bcrypt.genSalt(12);
+    this.password = await bcrypt.hash(this.password, salt);
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 module.exports = mongoose.model('User', userSchema);
