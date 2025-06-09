@@ -51,10 +51,9 @@ app.get('/api/health', (req, res) => {
 });
 
 
-
-
 const PORT = process.env.PORT || 3001;
 
+// Import User model
 const User = require('./models/User');
 // POST endpoint to save signup data
 app.post('/api/save-signup', async (req, res) => {
@@ -72,21 +71,7 @@ app.post('/api/save-signup', async (req, res) => {
   }
 });
 
-// (Optional) GET endpoint to view all signups
-/*
-app.get('/api/signups', (req, res) => {
-  console.log('Received signup:', req.body);
-  const filePath = path.join(__dirname, 'signups.json');
-  fs.readFile(filePath, (err, data) => {
-    if (err) return res.json([]);
-    try {
-      res.json(JSON.parse(data));
-    } catch {
-      res.json([]);
-    }
-  });
-});
-*/
+
 /*
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
