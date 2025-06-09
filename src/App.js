@@ -58,7 +58,7 @@ function App() {
                 <Route path="/register" element={<Signup />} />
                 <Route path="/postjob" element={<PostJob />} />
                 <Route path="/employers" element={<EmployerDashboard />} />
-                <Route path="/CompanyProfile" element={<CompanyProfile />} />
+                <Route path="/companyprofile" element={<CompanyProfile />} />
                 <Route path="/signup" element={<SignupSuccess />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>

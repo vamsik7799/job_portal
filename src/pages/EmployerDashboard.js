@@ -1,6 +1,9 @@
 import React, { useState, useEffect, createContext, useContext } from 'react';
 import { motion, AnimatePresence } from 'framer-motion'; 
 import { useTheme,ThemeProvider} from '../components/common/ColorPalette';
+import { useNavigate } from 'react-router-dom';
+import CompanyProfile from './CompanyProfile';
+
 import { 
   BarChart3, 
   Users, 
@@ -768,6 +771,7 @@ const EmployerDashboard = () => {
 
                   <motion.button 
                     whileHover={{ scale: 1.02, x: 5 }}
+                    onClick={() => setActiveView('companyprofile')}
                     className="w-full flex items-center gap-3 p-4 text-left hover:bg-gray-50 rounded-lg transition-colors group"
                   >
                     <div 
@@ -1203,6 +1207,10 @@ const EmployerDashboard = () => {
               </ThemedButton>
             </motion.div>
           </motion.div>
+        )}
+
+        {activeView === 'companyprofile' && (
+          <CompanyProfile user={user} />
         )}
       </main>
 

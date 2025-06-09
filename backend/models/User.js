@@ -113,7 +113,7 @@ const userSchema = new mongoose.Schema({
   },
   agreeToTerms: Boolean,
   newsletterSubscribe: Boolean,
-  userType: { type: String, enum: ['jobseeker', 'employer'], default: 'jobseeker', required = true },
+  userType: { type: String, enum: ['jobseeker', 'employer'], default: 'jobseeker', required: true },
   provider: String,
   email_verified: {
     type: Boolean,
