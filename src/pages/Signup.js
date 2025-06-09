@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
 import axios from 'axios';
 //import { motion } from 'framer-motion';
-import { useTheme } from '../components/common/ColorPalette';
+import { useTheme,ThemeProvider } from '../components/common/ColorPalette';
 import { 
   Eye, 
   EyeOff, 

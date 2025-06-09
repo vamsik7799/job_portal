@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme,ThemeProvider} from '../components/common/ColorPalette';
 
 const AboutUs = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);

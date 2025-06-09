@@ -5,7 +5,8 @@ import {
   Clock, Globe, Plus, X, Save, Eye, AlertCircle, CheckCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-
+import { useTheme,ThemeProvider} from '../components/common/ColorPalette';
+/*
 // Color scheme definition (same as your ColorPalette.js)
 const hyreColorScheme = {
   name: "Hyre-Inspired Blue",
@@ -78,7 +79,7 @@ const ThemeProvider = ({ children }) => {
     </ThemeContext.Provider>
   );
 };
-
+*/
 const PostJob = () => {
   const { colors } = useTheme();
   

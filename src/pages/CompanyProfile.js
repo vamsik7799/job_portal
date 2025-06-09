@@ -5,7 +5,7 @@ import {
   Mail, Phone, Globe, MapPin, Linkedin, Twitter, Facebook,
   Award, Users, Calendar, DollarSign, Settings, Star
 } from 'lucide-react';
-import { useTheme } from '../components/common/ColorPalette';
+import { useTheme,ThemeProvider } from '../components/common/ColorPalette';
 
 // Configuration
 const FORM_CONFIG = {

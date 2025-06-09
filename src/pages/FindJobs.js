@@ -6,8 +6,9 @@ import {
   TrendingUp, Eye, Target, CheckCircle, AlertCircle,
   ArrowRight, RefreshCw, Settings, Info
 } from 'lucide-react';
-import { useTheme } from '../components/common/ColorPalette';
-
+//import { useTheme } from '../components/common/ColorPalette';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme,ThemeProvider} from '../components/common/ColorPalette';
 // Enhanced Constants and Configuration
 const JOB_CONFIG = {
   jobsPerPage: 12,

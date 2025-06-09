@@ -1,5 +1,6 @@
 import React, { useState, useEffect, createContext, useContext } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion'; 
+import { useTheme,ThemeProvider} from '../components/common/ColorPalette';
 import { 
   BarChart3, 
   Users, 
@@ -29,80 +30,6 @@ import {
   AlertCircle,
   Loader
 } from 'lucide-react';
-
-// Color scheme definition (same as your ColorPalette.js)
-const hyreColorScheme = {
-  name: "Hyre-Inspired Blue",
-  description: "Professional blue scheme similar to the Hyre template",
-  colors: {
-    primary: "#0283c6",
-    secondary: "#101828",
-    accent: "#FF5722",
-    background: "#FFFFFF",
-    surface: "#F7F9FC",
-    text: "#1A1D1F",
-    success: "#10B981",
-    warning: "#F59E0B",
-    error: "#EF4444",
-    // Derived colors
-    primaryLight: "#E6F0FF",
-    primaryDark: "#1D41B8",
-    gray50: "#F9FAFB",
-    gray100: "#F3F4F6",
-    gray200: "#E5E7EB",
-    gray300: "#D1D5DB",
-    gray400: "#9CA3AF",
-    gray500: "#6B7280",
-    gray600: "#4B5563",
-    gray700: "#374151",
-    gray800: "#1F2937",
-    gray900: "#111827",
-  }
-};
-
-// Theme Context
-const ThemeContext = createContext();
-
-// Custom hook to use theme
-const useTheme = () => {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useTheme must be used within a ThemeProvider');
-  }
-  return context;
-};
-
-// Theme Provider Component
-const ThemeProvider = ({ children }) => {
-  const [theme, setTheme] = useState(hyreColorScheme);
-
-  useEffect(() => {
-    applyColorScheme(theme);
-  }, [theme]);
-
-  const applyColorScheme = (scheme) => {
-    const root = document.documentElement;
-    
-    // Apply CSS custom properties
-    Object.entries(scheme.colors).forEach(([key, value]) => {
-      const cssVar = `--color-${key.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
-      root.style.setProperty(cssVar, value);
-    });
-
-    // Create dynamic gradients
-    root.style.setProperty(
-      '--gradient-primary', 
-      `linear-gradient(135deg, ${scheme.colors.primary} 0%, ${scheme.colors.primaryDark} 100%)`
-    );
-  };
-
-  return (
-    <ThemeContext.Provider value={{ theme, setTheme, colors: theme.colors }}>
-      {children}
-    </ThemeContext.Provider>
-  );
-};
-
 // Themed Button Component
 const ThemedButton = ({ 
   children, 

@@ -1,4 +1,6 @@
 import React, { useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme,ThemeProvider} from '../components/common/ColorPalette';
 import {
   User,
   Camera,
