@@ -34,9 +34,6 @@ const Header = () => {
               <Link to="/employers" className="inline-flex items-center px-1 pt-1 text-sm font-medium border-b-2 transition-all" style={{ color: isActive('/employers') ? colors.primary : colors.gray700, borderBottomColor: isActive('/employers') ? colors.primary : 'transparent' }}>
                 For Employers
               </Link>
-              <Link to="/about" className="inline-flex items-center px-1 pt-1 text-sm font-medium border-b-2 transition-all" style={{ color: isActive('/about') ? colors.primary : colors.gray700, borderBottomColor: isActive('/about') ? colors.primary : 'transparent' }}>
-                About
-              </Link>
             </nav>
           </div>
           <div className="hidden md:ml-6 md:flex md:items-center">
