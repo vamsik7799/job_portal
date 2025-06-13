@@ -1,4 +1,52 @@
-﻿
+﻿const express = require('express');
+const cors = require('cors');
+require('dotenv').config();
+
+const connectDB = require('./config/database');
+
+// Import routes
+const authRoutes = require('./routes/auth');
+const jobRoutes = require('./routes/jobs');
+
+// Connect to database
+connectDB();
+
+const app = express();
+
+// Middleware
+app.use(cors({
+  origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+  credentials: true
+}));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/jobs', jobRoutes);
+
+// Health check route
+app.get('/api/health', async (req, res) => {
+  const mongoose = require('mongoose');
+  res.json({
+    success: true,
+    message: 'WorkEthnic Backend Server is running',
+    database: {
+      status: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected',
+      name: mongoose.connection.name
+    }
+  });
+});
+
+const PORT = process.env.PORT || 3001;
+
+app.listen(PORT, () => {
+  console.log(`🚀 WorkEthnic Backend running on port ${PORT}`);
+  console.log(`🔐 Auth: http://localhost:${PORT}/api/auth`);
+  console.log(`💼 Jobs: http://localhost:${PORT}/api/jobs`);
+});
+
+/*
 const express = require('express');
 //const fs = require('fs');
 //const path = require('path');
@@ -77,7 +125,7 @@ app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
 */
-
+/*
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({
@@ -101,3 +149,5 @@ app.listen(PORT, () => {
   console.log(`🌐 Frontend URL: ${process.env.FRONTEND_URL}`);
   console.log(`📊 Environment: ${process.env.NODE_ENV}`);
 });
+
+*/
