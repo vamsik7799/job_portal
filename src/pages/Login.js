@@ -4,6 +4,7 @@ import { useGoogleLogin } from '@react-oauth/google';
 import axios from 'axios';
 import { motion } from 'framer-motion';
 import { useTheme } from '../components/common/ColorPalette';
+import { useNavigate } from 'react-router-dom';
 
 const Login = () => {
   const [formData, setFormData] = useState({ email: '', password: '', rememberMe: false });
@@ -13,9 +14,16 @@ const Login = () => {
   const [successMessage, setSuccessMessage] = useState('');
 
   const { theme } = useTheme();
-
+  const navigate = useNavigate();
   const navigateHome = () => { window.location.href = '/'; };
-  const navigateToDashboard = () => { window.location.href = '/dashboard'; };
+  const navigateToDashboard = () => {
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (user?.userType === 'employer') {
+      navigate('/employer');
+    } else {
+      navigate('/jobseeker');
+    }
+  };
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
