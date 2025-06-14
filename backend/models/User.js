@@ -4,6 +4,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
+
 const userSchema = new mongoose.Schema({
   firstName: { 
     type: String, 
@@ -67,6 +68,7 @@ const userSchema = new mongoose.Schema({
   },
   
   // Location (keeping your existing structure with coordinates)
+  /*
   location: {
     city: {
       type: String,
@@ -93,7 +95,16 @@ const userSchema = new mongoose.Schema({
       }
     }
   },
-  
+  */
+  location: {
+    city: { type: String, default: '' },
+    province: { type: String, default: '' },
+    country: { type: String, default: '' },
+    coordinates: {
+      lat: { type: Number, default: null },
+      lng: { type: Number, default: null }
+    }
+  },
   // User preferences
   agreeToTerms: {
     type: Boolean,
@@ -118,7 +129,7 @@ const userSchema = new mongoose.Schema({
   // Authentication
   provider: {
     type: String,
-    enum: ['local', 'google', 'linkedin'],
+    enum: ['local', 'google', 'linkedin', 'email'],
     default: 'local'
   },
   email_verified: {

@@ -8,6 +8,7 @@ const connectDB = require('./config/database');
 const authRoutes = require('./routes/auth');
 const jobRoutes = require('./routes/jobs');
 const applicationRoutes = require('./routes/applications'); 
+const User = require('./models/User');
 
 // Connect to database
 connectDB();
@@ -46,6 +47,24 @@ app.listen(PORT, () => {
   console.log(`🚀 WorkEthnic Backend running on port ${PORT}`);
   console.log(`🔐 Auth: http://localhost:${PORT}/api/auth`);
   console.log(`💼 Jobs: http://localhost:${PORT}/api/jobs`);
+});
+
+// Import User model
+
+// POST endpoint to save signup data
+app.post('/api/save-signup', async (req, res) => {
+  
+  try {
+    // For production, hash the password before saving!
+    const user = new User(req.body);
+    await user.save();
+    res.json({ success: true, user, message: 'Signup data saved!' });
+  } catch (err) {
+    if (err.code === 11000) { // Duplicate email
+      return res.status(400).json({ success: false, message: 'Email already registered.' });
+    }
+    res.status(500).json({ success: false, message: 'Failed to save signup data.', error: err.message });
+  }
 });
 
 /*
