@@ -1,4 +1,4 @@
-//  src/pages/PostJob.js - COMPLETE Enhanced Version
+//  backend/src/pages/PostJob.js 
 import React, { useState, useEffect } from 'react';
 import {
   Building, MapPin, DollarSign, FileText, Users, Award,

@@ -1,3 +1,6 @@
+//backend/src/pages/EmployerDashboard.js
+
+
 import React, { useState, useEffect, createContext, useContext } from 'react';
 import { motion, AnimatePresence } from 'framer-motion'; 
 import { useTheme,ThemeProvider} from '../components/common/ColorPalette';

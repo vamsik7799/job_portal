@@ -1,887 +1,1131 @@
-import React, { useState, useEffect, useCallback } from 'react';
+//src/pages/CreateCompanyProfile.js
+
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme, ThemeProvider } from '../components/common/ColorPalette';
+import { useNavigate } from 'react-router-dom';
 import {
-  Building, Save, Edit, Trash2, Plus, X, Upload, Download, 
-  CheckCircle, AlertCircle, Info, RefreshCw, FileText,
-  Mail, Phone, Globe, MapPin, Linkedin, Twitter, Facebook,
-  Award, Users, Calendar, DollarSign, Settings, Star
+  Building, Users, Globe, Mail, Phone, MapPin, Calendar, Award,
+  CheckCircle, AlertCircle, ArrowRight, ArrowLeft, Save, Upload,
+  Star, Target, Briefcase, TrendingUp, Zap, Sparkles, Shield,
+  FileText, Link, Camera, Image, ExternalLink, Linkedin
 } from 'lucide-react';
-import { useTheme,ThemeProvider } from '../components/common/ColorPalette';
 
-// Configuration
-const FORM_CONFIG = {
-  autoSaveDelay: 2000,
-  maxFileSize: 5 * 1024 * 1024, // 5MB
-  allowedImageTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
-};
-
-// Options for dropdowns
-const INDUSTRY_OPTIONS = [
-  'Technology', 'Healthcare', 'Finance', 'Education', 'Retail',
-  'Manufacturing', 'Consulting', 'Media & Entertainment', 'Real Estate',
-  'Transportation', 'Energy', 'Non-Profit', 'Government', 'Other'
-];
-
-const SIZE_OPTIONS = [
-  '1-10 employees', '11-50 employees', '51-200 employees', 
-  '201-500 employees', '501-1000 employees', '1001-5000 employees', '5000+ employees'
-];
-
-const BENEFIT_OPTIONS = [
-  { id: 'health_insurance', label: 'Health Insurance' },
-  { id: 'dental_coverage', label: 'Dental Coverage' },
-  { id: 'vision_coverage', label: 'Vision Coverage' },
-  { id: 'retirement_401k', label: '401(k) / Retirement Plan' },
-  { id: 'paid_time_off', label: 'Paid Time Off' },
-  { id: 'remote_work', label: 'Remote Work Options' },
-  { id: 'flexible_hours', label: 'Flexible Hours' },
-  { id: 'professional_development', label: 'Professional Development' },
-  { id: 'gym_membership', label: 'Gym Membership' },
-  { id: 'free_meals', label: 'Free Meals/Snacks' },
-  { id: 'commuter_benefits', label: 'Commuter Benefits' },
-  { id: 'stock_options', label: 'Stock Options/Equity' },
-  { id: 'maternity_paternity', label: 'Maternity/Paternity Leave' },
-  { id: 'life_insurance', label: 'Life Insurance' },
-  { id: 'disability_insurance', label: 'Disability Insurance' }
-];
-
-// CRUD Operations Hook
-const useCompanyProfileCRUD = () => {
-  const [profiles, setProfiles] = useState([]);
-
-  // Load all profiles from localStorage
-  const loadProfiles = useCallback(() => {
-    try {
-      const saved = localStorage.getItem('companyProfiles');
-      const parsedProfiles = saved ? JSON.parse(saved) : [];
-      setProfiles(parsedProfiles);
-      return parsedProfiles;
-    } catch (error) {
-      console.error('Error loading profiles:', error);
-      return [];
-    }
-  }, []);
-
-  // Save profile (Create/Update)
-  const saveProfile = useCallback(async (profileData) => {
-    try {
-      const timestamp = new Date().toISOString();
-      const profile = {
-        ...profileData,
-        id: profileData.id || `profile_${Date.now()}`,
-        createdAt: profileData.createdAt || timestamp,
-        updatedAt: timestamp
-      };
-
-      const existingProfiles = JSON.parse(localStorage.getItem('companyProfiles') || '[]');
-      const profileIndex = existingProfiles.findIndex(p => p.id === profile.id);
-
-      if (profileIndex >= 0) {
-        existingProfiles[profileIndex] = profile;
-      } else {
-        existingProfiles.push(profile);
-      }
-
-      localStorage.setItem('companyProfiles', JSON.stringify(existingProfiles));
-      setProfiles(existingProfiles);
-
-      return { success: true, data: profile };
-    } catch (error) {
-      console.error('Error saving profile:', error);
-      return { success: false, error: error.message };
-    }
-  }, []);
-
-  // Delete profile
-  const deleteProfile = useCallback(async (profileId) => {
-    try {
-      const existingProfiles = JSON.parse(localStorage.getItem('companyProfiles') || '[]');
-      const updatedProfiles = existingProfiles.filter(p => p.id !== profileId);
-      
-      localStorage.setItem('companyProfiles', JSON.stringify(updatedProfiles));
-      setProfiles(updatedProfiles);
-
-      return { success: true };
-    } catch (error) {
-      console.error('Error deleting profile:', error);
-      return { success: false, error: error.message };
-    }
-  }, []);
-
-  // Get single profile
-  const getProfile = useCallback((profileId) => {
-    const existingProfiles = JSON.parse(localStorage.getItem('companyProfiles') || '[]');
-    return existingProfiles.find(p => p.id === profileId);
-  }, []);
-
-  return { profiles, loadProfiles, saveProfile, deleteProfile, getProfile };
-};
-
-// Main Component
-const CompanyProfile = () => {
+const CreateCompanyProfile = () => {
   const { colors } = useTheme();
-  const { profiles, loadProfiles, saveProfile, deleteProfile, getProfile } = useCompanyProfileCRUD();
+  const navigate = useNavigate();
 
   // Form state
+  const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({
-    id: null,
+    // Basic Information
     companyName: '',
     industry: '',
     companySize: '',
-    foundedYear: '',
-    headquarters: '',
-    description: '',
+    yearFounded: '',
     website: '',
+    
+    // Location & Contact
+    headquarters: '',
+    businessAddress: '',
     contactEmail: '',
     contactPhone: '',
-    businessAddress: '',
-    linkedinUrl: '',
-    twitterUrl: '',
-    facebookUrl: '',
-    benefits: [],
+    contactPerson: '',
+    
+    // Company Details
+    description: '',
     mission: '',
     vision: '',
-    values: '',
+    companyValues: '',
+    workEnvironment: '',
+    
+    // Benefits & Culture
+    benefits: [],
+    socialMedia: {
+      linkedin: '',
+      twitter: '',
+      facebook: ''
+    },
+    
+    // Visual Assets
     logoUrl: '',
-    coverImageUrl: ''
+    coverImageUrl: '',
+    
+    // Verification
+    employerEmail: '',
+    employerTitle: '',
+    employerLinkedin: ''
   });
 
-  // UI state
-  const [currentView, setCurrentView] = useState('form'); // 'form' or 'list'
-  const [editingId, setEditingId] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState(null);
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [completionScore, setCompletionScore] = useState(0);
+  const [showSuccess, setShowSuccess] = useState(false);
 
-  // Load profiles on mount
-  useEffect(() => {
-    loadProfiles();
-  }, [loadProfiles]);
-
-  // Auto-save
-  useEffect(() => {
-    if (!editingId || !formData.companyName.trim()) return;
-
-    const timer = setTimeout(() => {
-      handleSave(true);
-    }, FORM_CONFIG.autoSaveDelay);
-
-    return () => clearTimeout(timer);
-  }, [formData, editingId]);
-
-  // Validation
-  const validateForm = () => {
+  // Validation rules
+  const validateStep = (step) => {
     const newErrors = {};
-
-    if (!formData.companyName.trim()) newErrors.companyName = 'Company name is required';
-    if (!formData.industry) newErrors.industry = 'Industry is required';
-    if (!formData.companySize) newErrors.companySize = 'Company size is required';
-    if (!formData.headquarters.trim()) newErrors.headquarters = 'Headquarters is required';
-    if (!formData.description.trim()) newErrors.description = 'Description is required';
-    if (formData.description.length < 50) newErrors.description = 'Description must be at least 50 characters';
-    if (formData.website && !formData.website.match(/^https?:\/\/.+/)) {
-      newErrors.website = 'Website must start with http:// or https://';
+    
+    switch (step) {
+      case 1: // Basic Information
+        if (!formData.companyName.trim()) newErrors.companyName = 'Company name is required';
+        if (!formData.industry) newErrors.industry = 'Industry is required';
+        if (!formData.companySize) newErrors.companySize = 'Company size is required';
+        if (!formData.website.trim()) newErrors.website = 'Website is required';
+        else if (!formData.website.match(/^https?:\/\/.+\..+/)) newErrors.website = 'Please enter a valid website URL';
+        break;
+        
+      case 2: // Location & Contact
+        if (!formData.headquarters.trim()) newErrors.headquarters = 'Headquarters location is required';
+        if (!formData.contactEmail.trim()) newErrors.contactEmail = 'Contact email is required';
+        else if (!formData.contactEmail.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) newErrors.contactEmail = 'Please enter a valid email';
+        if (!formData.contactPerson.trim()) newErrors.contactPerson = 'Contact person is required';
+        
+        // Email domain validation
+        if (formData.contactEmail && formData.website) {
+          const emailDomain = formData.contactEmail.split('@')[1];
+          const websiteDomain = formData.website.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+          if (emailDomain !== websiteDomain) {
+            newErrors.contactEmail = 'Email domain must match website domain for verification';
+          }
+        }
+        break;
+        
+      case 3: // Company Details
+        if (!formData.description.trim()) newErrors.description = 'Company description is required';
+        else if (formData.description.length < 100) newErrors.description = 'Description must be at least 100 characters';
+        break;
+        
+      case 4: // Benefits & Culture
+        // Optional step, no required fields
+        break;
+        
+      case 5: // Verification
+        if (!formData.employerEmail.trim()) newErrors.employerEmail = 'Your work email is required';
+        else if (!formData.employerEmail.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) newErrors.employerEmail = 'Please enter a valid email';
+        if (!formData.employerTitle.trim()) newErrors.employerTitle = 'Your job title is required';
+        
+        // Employer email domain validation
+        if (formData.employerEmail && formData.website) {
+          const employerDomain = formData.employerEmail.split('@')[1];
+          const websiteDomain = formData.website.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+          if (employerDomain !== websiteDomain) {
+            newErrors.employerEmail = 'Your work email domain must match company website domain';
+          }
+        }
+        break;
     }
-    if (formData.contactEmail && !formData.contactEmail.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
-      newErrors.contactEmail = 'Please enter a valid email address';
-    }
-
+    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  // Event handlers
-  const handleInputChange = (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: null }));
+  // Calculate completion score
+  useEffect(() => {
+    const fields = [
+      formData.companyName,
+      formData.industry,
+      formData.companySize,
+      formData.website,
+      formData.headquarters,
+      formData.contactEmail,
+      formData.contactPerson,
+      formData.description,
+      formData.employerEmail,
+      formData.employerTitle
+    ];
+    
+    const optionalFields = [
+      formData.yearFounded,
+      formData.businessAddress,
+      formData.contactPhone,
+      formData.mission,
+      formData.vision,
+      formData.companyValues,
+      formData.workEnvironment,
+      formData.logoUrl,
+      formData.socialMedia.linkedin,
+      formData.employerLinkedin
+    ];
+    
+    const filledRequired = fields.filter(field => field && field.toString().trim()).length;
+    const filledOptional = optionalFields.filter(field => field && field.toString().trim()).length;
+    const benefitsScore = formData.benefits.length > 0 ? 1 : 0;
+    
+    const score = Math.round(((filledRequired / fields.length) * 70) + ((filledOptional / optionalFields.length) * 20) + (benefitsScore * 10));
+    setCompletionScore(score);
+  }, [formData]);
+
+  // Predefined options
+  const industries = [
+    'Technology', 'Finance', 'Healthcare', 'Education', 'Marketing',
+    'Manufacturing', 'Retail', 'Consulting', 'Media & Entertainment',
+    'Real Estate', 'Transportation', 'Energy', 'Non-Profit', 'Other'
+  ];
+
+  const companySizes = [
+    '1-10 employees', '11-50 employees', '51-200 employees', 
+    '201-500 employees', '501-1000 employees', '1000+ employees'
+  ];
+
+  const benefitOptions = [
+    'Health Insurance', 'Dental Insurance', 'Vision Insurance', '401(k) Matching',
+    'Flexible Hours', 'Remote Work', 'Paid Time Off', 'Sick Leave',
+    'Professional Development', 'Gym Membership', 'Free Lunch', 'Stock Options',
+    'Life Insurance', 'Disability Insurance', 'Parental Leave', 'Mental Health Support',
+    'Education Reimbursement', 'Conference Attendance', 'Home Office Stipend'
+  ];
+
+  // Handle input changes
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    
+    if (name.includes('.')) {
+      const [parent, child] = name.split('.');
+      setFormData(prev => ({
+        ...prev,
+        [parent]: {
+          ...prev[parent],
+          [child]: value
+        }
+      }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
+    
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: '' }));
     }
   };
 
-  const handleBenefitToggle = (benefitId) => {
+  const handleBenefitToggle = (benefit) => {
     setFormData(prev => ({
       ...prev,
-      benefits: prev.benefits.includes(benefitId)
-        ? prev.benefits.filter(b => b !== benefitId)
-        : [...prev.benefits, benefitId]
+      benefits: prev.benefits.includes(benefit)
+        ? prev.benefits.filter(b => b !== benefit)
+        : [...prev.benefits, benefit]
     }));
   };
 
-  const handleSave = async (isAutoSave = false) => {
-    if (!isAutoSave && !validateForm()) {
-      setMessage({ type: 'error', text: 'Please fix validation errors before saving' });
-      return;
-    }
-
-    setIsSaving(true);
-    const result = await saveProfile(formData);
-
-    if (result.success) {
-      setFormData(result.data);
-      setEditingId(result.data.id);
-      setMessage({ 
-        type: 'success', 
-        text: isAutoSave ? 'Auto-saved' : 'Company profile saved successfully!' 
-      });
-    } else {
-      setMessage({ type: 'error', text: result.error || 'Failed to save profile' });
-    }
-
-    setIsSaving(false);
-    if (!isAutoSave) {
-      setTimeout(() => setMessage(null), 3000);
+  // Navigation
+  const nextStep = () => {
+    if (validateStep(currentStep)) {
+      setCurrentStep(prev => Math.min(prev + 1, 6));
     }
   };
 
-  // ENHANCED: Load profile with confirmation
-  const handleLoad = (profileId) => {
-    // Check if there are unsaved changes
-    if (editingId && formData.companyName.trim()) {
-      const confirmEdit = window.confirm(
-        'UNSAVED CHANGES DETECTED\n\nYou have unsaved changes in the current profile. Loading another profile will discard these changes.\n\nDo you want to continue and lose your unsaved changes?'
-      );
-      if (!confirmEdit) {
-        return;
-      }
-    }
+  const prevStep = () => {
+    setCurrentStep(prev => Math.max(prev - 1, 1));
+  };
 
-    const profile = getProfile(profileId);
-    if (profile) {
-      const confirmLoad = window.confirm(
-        `LOAD PROFILE FOR EDITING\n\nProfile: "${profile.companyName}"\nIndustry: ${profile.industry}\nLast Updated: ${new Date(profile.updatedAt).toLocaleDateString()}\n\nThis will replace the current form data. Continue?`
-      );
-      
-      if (!confirmLoad) {
-        return;
-      }
-
-      setFormData(profile);
-      setEditingId(profile.id);
-      setCurrentView('form');
-      setMessage({ type: 'info', text: `Profile "${profile.companyName}" loaded for editing. Auto-save is now active.` });
+  const goToStep = (step) => {
+    if (step <= currentStep || validateStep(currentStep)) {
+      setCurrentStep(step);
     }
   };
 
-  // ENHANCED: Delete with triple confirmation
-  const handleDelete = async (profileId) => {
-    const profile = getProfile(profileId);
-    if (!profile) {
-      setMessage({ type: 'error', text: 'Profile not found' });
-      return;
-    }
-
-    // First confirmation
-    const firstConfirm = window.confirm(
-      `DELETE COMPANY PROFILE\n\nYou are about to delete:\n\nCompany: ${profile.companyName}\nIndustry: ${profile.industry}\nCreated: ${new Date(profile.createdAt).toLocaleDateString()}\n\n⚠️ This action cannot be undone!\n\nDo you want to continue?`
-    );
+  // Submit form
+  const handleSubmit = async () => {
+    if (!validateStep(5)) return;
     
-    if (!firstConfirm) {
-      return;
-    }
-
-    // Second confirmation for safety
-    const secondConfirm = window.confirm(
-      `FINAL WARNING \n\nYou are about to PERMANENTLY delete the company profile for "${profile.companyName}".\n\nAll profile data including:\n• Company information\n• Contact details\n• Benefits selection\n• Culture information\n\nWill be lost forever!\n\nAre you absolutely sure?`
-    );
-
-    if (!secondConfirm) {
-      return;
-    }
-
-    // Third confirmation requiring text input
-    const deleteConfirmation = window.prompt(
-      `SECURITY CONFIRMATION\n\nTo permanently delete "${profile.companyName}", please type exactly:\n\nDELETE ${profile.companyName.toUpperCase()}\n\n(This prevents accidental deletions)`
-    );
-
-    const expectedText = `DELETE ${profile.companyName.toUpperCase()}`;
-    if (deleteConfirmation !== expectedText) {
-      setMessage({ 
-        type: 'info', 
-        text: 'Profile deletion cancelled - security confirmation text did not match exactly' 
-      });
-      return;
-    }
-
-    const result = await deleteProfile(profileId);
-    if (result.success) {
-      if (editingId === profileId) {
-        handleNew();
-      }
-      setMessage({ type: 'success', text: `Company profile "${profile.companyName}" has been permanently deleted` });
-    } else {
-      setMessage({ type: 'error', text: result.error || 'Failed to delete profile' });
-    }
-  };
-
-  // ENHANCED: Post job with confirmation
-  const handlePostJob = () => {
-    if (!editingId || !formData.companyName.trim()) {
-      setMessage({ type: 'error', text: 'Please save your company profile before posting jobs' });
-      return;
-    }
-
-    const confirmPostJob = window.confirm(
-      `POST NEW JOB\n\nCompany: ${formData.companyName}\nIndustry: ${formData.industry}\nLocation: ${formData.headquarters}\n\nThis will redirect you to the job posting form with your company information pre-filled.\n\nContinue to post a new job?`
-    );
-
-    if (confirmPostJob) {
-      setMessage({ 
-        type: 'success', 
-        text: `Preparing job posting form for ${formData.companyName}...` 
-      });
+    setIsSubmitting(true);
+    
+    try {
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 2000));
       
-      // Simulate redirect (you would use router.push or window.location in real app)
+      // Store profile data
+      localStorage.setItem('companyProfile', JSON.stringify({
+        ...formData,
+        id: Date.now(),
+        createdAt: new Date().toISOString(),
+        verificationStatus: 'pending'
+      }));
+      
+      setShowSuccess(true);
+      
+      // Redirect to dashboard after success
       setTimeout(() => {
-        setMessage({ 
-          type: 'info', 
-          text: 'Job posting feature will be available once the job posting page is implemented' 
-        });
-      }, 2000);
+        navigate('/employer-dashboard');
+      }, 3000);
+      
+    } catch (error) {
+      console.error('Error creating profile:', error);
+      setErrors({ submit: 'Failed to create profile. Please try again.' });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  // ENHANCED: New profile with confirmation
-  const handleNew = () => {
-    // Check if there are unsaved changes
-    if (editingId && formData.companyName.trim()) {
-      const confirmNew = window.confirm(
-        'CREATE NEW PROFILE\n\nYou have unsaved changes in the current profile. Creating a new profile will discard these changes.\n\nDo you want to continue and lose your unsaved changes?'
-      );
-      if (!confirmNew) {
-        return;
-      }
-    }
+  const steps = [
+    { number: 1, title: 'Basic Information', icon: Building, required: true },
+    { number: 2, title: 'Location & Contact', icon: MapPin, required: true },
+    { number: 3, title: 'Company Details', icon: FileText, required: true },
+    { number: 4, title: 'Benefits & Culture', icon: Award, required: false },
+    { number: 5, title: 'Verification', icon: Shield, required: true },
+    { number: 6, title: 'Complete', icon: CheckCircle, required: false }
+  ];
 
-    setFormData({
-      id: null,
-      companyName: '',
-      industry: '',
-      companySize: '',
-      foundedYear: '',
-      headquarters: '',
-      description: '',
-      website: '',
-      contactEmail: '',
-      contactPhone: '',
-      businessAddress: '',
-      linkedinUrl: '',
-      twitterUrl: '',
-      facebookUrl: '',
-      benefits: [],
-      mission: '',
-      vision: '',
-      values: '',
-      logoUrl: '',
-      coverImageUrl: ''
-    });
-    setEditingId(null);
-    setErrors({});
-    setMessage({ type: 'info', text: 'New profile form ready. Fill in your company details and save when ready.' });
-    setCurrentView('form');
-  };
-
-  const handleExport = () => {
-    const dataStr = JSON.stringify(formData, null, 2);
-    const dataBlob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(dataBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `company-profile-${formData.companyName.replace(/\s+/g, '-').toLowerCase() || 'untitled'}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  // ENHANCED: View change with confirmation
-  const handleViewChange = (newView) => {
-    // Check if there are unsaved changes when leaving form view
-    if (currentView === 'form' && newView === 'list' && editingId && formData.companyName.trim()) {
-      const confirmViewChange = window.confirm(
-        'UNSAVED CHANGES\n\nYou have unsaved changes in the current profile. Switching to the profiles list will not save these changes.\n\nDo you want to continue without saving?'
-      );
-      if (!confirmViewChange) {
-        return;
-      }
-    }
-    
-    setCurrentView(newView);
-    if (newView === 'list') {
-      loadProfiles(); // Refresh the list
-    }
-  };
-
-  // Render form input with error handling
-  const renderInput = (field, label, type = 'text', placeholder = '', required = false, rows = null) => {
-    const InputComponent = rows ? 'textarea' : 'input';
-    
+  // Success screen
+  if (showSuccess) {
     return (
-      <div className="mb-4">
-        <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>
-          {label} {required && <span style={{ color: colors.error }}>*</span>}
-        </label>
-        <InputComponent
-          type={rows ? undefined : type}
-          value={formData[field] || ''}
-          onChange={(e) => handleInputChange(field, e.target.value)}
-          placeholder={placeholder}
-          rows={rows}
-          className={`w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
-            errors[field] ? 'border-red-500' : ''
-          } ${rows ? 'resize-vertical' : ''}`}
-          style={{ 
-            backgroundColor: colors.background, 
-            borderColor: errors[field] ? colors.error : colors.gray300,
-            color: colors.text
-          }}
-        />
-        {errors[field] && (
-          <p className="text-sm mt-1" style={{ color: colors.error }}>
-            {errors[field]}
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: colors.gray50 }}>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="max-w-lg mx-auto p-8 rounded-lg border text-center"
+          style={{ backgroundColor: colors.background }}
+        >
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 0.2, type: "spring" }}
+            className="w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center"
+            style={{ backgroundColor: `${colors.success}20` }}
+          >
+            <CheckCircle className="h-10 w-10" style={{ color: colors.success }} />
+          </motion.div>
+          
+          <h1 className="text-2xl font-bold mb-4" style={{ color: colors.text }}>
+            Company Profile Created Successfully! 🎉
+          </h1>
+          
+          <p className="mb-6" style={{ color: colors.gray600 }}>
+            Your company profile has been submitted for verification. You can now start posting jobs while we review your information.
           </p>
-        )}
+          
+          <div className="space-y-3">
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.4 }}
+              className="flex items-center gap-3 p-3 rounded-lg"
+              style={{ backgroundColor: colors.gray50 }}
+            >
+              <CheckCircle className="h-5 w-5" style={{ color: colors.success }} />
+              <span className="text-sm">Profile submitted for verification</span>
+            </motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.6 }}
+              className="flex items-center gap-3 p-3 rounded-lg"
+              style={{ backgroundColor: colors.gray50 }}
+            >
+              <Zap className="h-5 w-5" style={{ color: colors.primary }} />
+              <span className="text-sm">Ready to post your first job</span>
+            </motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.8 }}
+              className="flex items-center gap-3 p-3 rounded-lg"
+              style={{ backgroundColor: colors.gray50 }}
+            >
+              <Mail className="h-5 w-5" style={{ color: colors.info }} />
+              <span className="text-sm">Verification email sent</span>
+            </motion.div>
+          </div>
+          
+          <p className="text-sm mt-6" style={{ color: colors.gray500 }}>
+            Redirecting to dashboard...
+          </p>
+        </motion.div>
       </div>
     );
-  };
-
-  const renderSelect = (field, label, options, required = false) => (
-    <div className="mb-4">
-      <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>
-        {label} {required && <span style={{ color: colors.error }}>*</span>}
-      </label>
-      <select
-        value={formData[field] || ''}
-        onChange={(e) => handleInputChange(field, e.target.value)}
-        className={`w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
-          errors[field] ? 'border-red-500' : ''
-        }`}
-        style={{ 
-          backgroundColor: colors.background, 
-          borderColor: errors[field] ? colors.error : colors.gray300,
-          color: colors.text
-        }}
-      >
-        <option value="">Select {label.toLowerCase()}</option>
-        {options.map(option => (
-          <option key={option} value={option}>{option}</option>
-        ))}
-      </select>
-      {errors[field] && (
-        <p className="text-sm mt-1" style={{ color: colors.error }}>
-          {errors[field]}
-        </p>
-      )}
-    </div>
-  );
+  }
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: colors.gray50 }}>
       {/* Header */}
       <div className="bg-white border-b" style={{ borderColor: colors.gray200 }}>
-        <div className="max-w-6xl mx-auto px-4 py-6">
-          <div className="flex justify-between items-center">
+        <div className="max-w-4xl mx-auto px-4 py-6">
+          <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold flex items-center gap-3" style={{ color: colors.text }}>
-                Company Profile
-                {editingId && (
-                  <span className="text-sm px-3 py-1 rounded-full font-medium flex items-center gap-2"
-                        style={{ backgroundColor: `${colors.warning}20`, color: colors.warning }}>
-                    <Edit className="h-3 w-3" />
-                    Editing: {formData.companyName || 'Untitled'}
-                  </span>
-                )}
+              <h1 className="text-2xl font-bold" style={{ color: colors.text }}>
+                Set Up Your Company Profile
               </h1>
-              <p className="mt-1" style={{ color: colors.gray600 }}>
-                Create and manage your company profile information
+              <p style={{ color: colors.gray600 }}>
+                Complete your profile to start posting jobs and attracting top talent
               </p>
             </div>
             
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => handleViewChange('list')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
-                  currentView === 'list' ? 'text-white' : 'border'
-                }`}
-                style={{
-                  backgroundColor: currentView === 'list' ? colors.primary : 'transparent',
-                  color: currentView === 'list' ? 'white' : colors.gray700,
-                  borderColor: currentView === 'list' ? colors.primary : colors.gray300
-                }}
-              >
-                <FileText className="h-4 w-4" />
-                Saved Profiles ({profiles.length})
-              </button>
-              
-              <button
-                onClick={handleNew}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors"
-                style={{ backgroundColor: colors.primary, color: 'white' }}
-              >
-                <Plus className="h-4 w-4" />
-                New Profile
-              </button>
+            <div className="flex items-center gap-4">
+              <div className="text-right">
+                <div className="text-sm font-medium" style={{ color: colors.text }}>
+                  Profile Completion
+                </div>
+                <div className="text-2xl font-bold" style={{ color: colors.primary }}>
+                  {completionScore}%
+                </div>
+              </div>
+              <div className="w-12 h-12 rounded-full flex items-center justify-center"
+                   style={{ backgroundColor: `${colors.primary}20` }}>
+                <TrendingUp className="h-6 w-6" style={{ color: colors.primary }} />
+              </div>
             </div>
           </div>
           
-          {/* Message Display */}
-          {message && (
-            <div className={`mt-4 p-3 rounded-lg flex items-center gap-2 ${
-              message.type === 'success' ? 'bg-green-50 text-green-700' :
-              message.type === 'error' ? 'bg-red-50 text-red-700' :
-              'bg-blue-50 text-blue-700'
-            }`}>
-              {message.type === 'success' ? <CheckCircle className="h-4 w-4" /> :
-               message.type === 'error' ? <AlertCircle className="h-4 w-4" /> :
-               <Info className="h-4 w-4" />}
-              {message.text}
+          {/* Progress Bar */}
+          <div className="mt-6">
+            <div className="flex items-center justify-between mb-2">
+              {steps.map((step, index) => {
+                const Icon = step.icon;
+                const isActive = currentStep === step.number;
+                const isCompleted = currentStep > step.number;
+                const isAccessible = step.number <= currentStep;
+                
+                return (
+                  <div key={step.number} className="flex items-center">
+                    <button
+                      onClick={() => isAccessible && goToStep(step.number)}
+                      className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all ${
+                        isAccessible ? 'cursor-pointer hover:scale-105' : 'cursor-not-allowed'
+                      }`}
+                      style={{
+                        backgroundColor: isCompleted ? colors.success : isActive ? colors.primary : colors.background,
+                        borderColor: isCompleted ? colors.success : isActive ? colors.primary : colors.gray300,
+                        color: isCompleted || isActive ? colors.background : colors.gray500
+                      }}
+                    >
+                      {isCompleted ? <CheckCircle className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
+                    </button>
+                    
+                    <div className="ml-3 hidden sm:block">
+                      <p className={`text-sm font-medium`} style={{ 
+                        color: isActive ? colors.primary : isCompleted ? colors.success : colors.gray500 
+                      }}>
+                        {step.title}
+                        {step.required && <span style={{ color: colors.error }}>*</span>}
+                      </p>
+                      <p className="text-xs" style={{ color: colors.gray500 }}>
+                        Step {step.number}
+                      </p>
+                    </div>
+                    
+                    {index < steps.length - 1 && (
+                      <div className={`hidden sm:block w-12 h-0.5 ml-4`}
+                           style={{ backgroundColor: isCompleted ? colors.success : colors.gray300 }} />
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          )}
+          </div>
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Form View */}
-        {currentView === 'form' && (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            {/* Main Form */}
-            <div className="lg:col-span-3">
-              {/* Basic Company Information */}
-              <div className="p-6 rounded-lg border mb-6" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: colors.text }}>
-                  <Building className="h-5 w-5" style={{ color: colors.primary }} />
-                  Basic Company Information
-                </h3>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="md:col-span-2">
-                    {renderInput('companyName', 'Company Name', 'text', 'Enter your company name', true)}
-                  </div>
-                  
-                  {renderSelect('industry', 'Industry', INDUSTRY_OPTIONS, true)}
-                  {renderSelect('companySize', 'Company Size', SIZE_OPTIONS, true)}
-                  
-                  {renderInput('foundedYear', 'Founded Year', 'number', '2020')}
-                  {renderInput('headquarters', 'Headquarters Location', 'text', 'City, State/Province, Country', true)}
-                  
-                  <div className="md:col-span-2">
-                    {renderInput('description', 'Company Description', 'text', 'Describe your company, mission, and what makes you unique (minimum 50 characters)', true, 5)}
-                  </div>
+      {/* Form Content */}
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <div className="rounded-lg border" style={{ backgroundColor: colors.background }}>
+          <AnimatePresence mode="wait">
+            {/* Step 1: Basic Information */}
+            {currentStep === 1 && (
+              <motion.div
+                key="step1"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="p-8"
+              >
+                <div className="text-center mb-8">
+                  <Building className="h-12 w-12 mx-auto mb-4" style={{ color: colors.primary }} />
+                  <h2 className="text-2xl font-bold mb-2" style={{ color: colors.text }}>
+                    Tell us about your company
+                  </h2>
+                  <p style={{ color: colors.gray600 }}>
+                    Start with the basic information that job seekers will see first
+                  </p>
                 </div>
-              </div>
 
-              {/* Contact Information */}
-              <div className="p-6 rounded-lg border mb-6" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: colors.text }}>
-                  <Mail className="h-5 w-5" style={{ color: colors.primary }} />
-                  Contact Information
-                </h3>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {renderInput('website', 'Website', 'url', 'https://yourcompany.com')}
-                  {renderInput('contactEmail', 'Contact Email', 'email', 'contact@yourcompany.com')}
-                  {renderInput('contactPhone', 'Contact Phone', 'tel', '+1 (555) 123-4567')}
-                  
-                  <div className="md:col-span-2">
-                    {renderInput('businessAddress', 'Business Address', 'text', 'Full business address including postal code', false, 3)}
-                  </div>
-                </div>
-              </div>
-
-              {/* Social Media Links */}
-              <div className="p-6 rounded-lg border mb-6" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: colors.text }}>
-                  <Globe className="h-5 w-5" style={{ color: colors.primary }} />
-                  Social Media Links
-                </h3>
-                
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <Linkedin className="h-5 w-5 flex-shrink-0" style={{ color: '#0077B5' }} />
-                    {renderInput('linkedinUrl', 'LinkedIn Company Page', 'url', 'https://linkedin.com/company/yourcompany')}
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <Twitter className="h-5 w-5 flex-shrink-0" style={{ color: '#1DA1F2' }} />
-                    {renderInput('twitterUrl', 'Twitter Profile', 'url', 'https://twitter.com/yourcompany')}
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <Facebook className="h-5 w-5 flex-shrink-0" style={{ color: '#1877F2' }} />
-                    {renderInput('facebookUrl', 'Facebook Page', 'url', 'https://facebook.com/yourcompany')}
-                  </div>
-                </div>
-              </div>
-
-              {/* Benefits & Perks */}
-              <div className="p-6 rounded-lg border mb-6" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: colors.text }}>
-                  <Award className="h-5 w-5" style={{ color: colors.primary }} />
-                  Benefits & Perks
-                </h3>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {BENEFIT_OPTIONS.map((benefit) => (
-                    <label key={benefit.id} className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
-                           style={{ borderColor: colors.gray200 }}>
-                      <input
-                        type="checkbox"
-                        checked={formData.benefits.includes(benefit.id)}
-                        onChange={() => handleBenefitToggle(benefit.id)}
-                        className="rounded"
-                        style={{ accentColor: colors.primary }}
-                      />
-                      <span className="text-sm" style={{ color: colors.text }}>{benefit.label}</span>
+                <div className="max-w-2xl mx-auto space-y-6">
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Company Name *
                     </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Company Culture */}
-              <div className="p-6 rounded-lg border mb-6" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: colors.text }}>
-                  <Users className="h-5 w-5" style={{ color: colors.primary }} />
-                  Company Culture
-                </h3>
-                
-                <div className="space-y-4">
-                  {renderInput('mission', 'Mission Statement', 'text', 'Our mission statement and purpose...', false, 3)}
-                  {renderInput('vision', 'Vision Statement', 'text', 'Our vision for the future...', false, 3)}
-                  {renderInput('values', 'Core Values', 'text', 'Our core values and principles...', false, 4)}
-                </div>
-              </div>
-
-              {/* Image URLs */}
-              <div className="p-6 rounded-lg border mb-6" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: colors.text }}>
-                  <Upload className="h-5 w-5" style={{ color: colors.primary }} />
-                  Company Images
-                </h3>
-                
-                <div className="space-y-4">
-                  {renderInput('logoUrl', 'Company Logo URL', 'url', 'https://example.com/logo.png')}
-                  {renderInput('coverImageUrl', 'Cover Image URL', 'url', 'https://example.com/cover.jpg')}
-                  
-                  <div className="text-sm p-3 rounded-lg" style={{ backgroundColor: colors.gray50, color: colors.gray600 }}>
-                    <p><strong>Tip:</strong> Upload your images to a service like Imgur, Google Drive, or Dropbox and paste the direct image URLs here.</p>
+                    <input
+                      type="text"
+                      name="companyName"
+                      value={formData.companyName}
+                      onChange={handleChange}
+                      placeholder="e.g. TechCorp Inc."
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                        errors.companyName ? 'border-red-500' : ''
+                      }`}
+                      style={{ borderColor: errors.companyName ? colors.error : colors.gray300 }}
+                    />
+                    {errors.companyName && (
+                      <p className="text-sm mt-1" style={{ color: colors.error }}>{errors.companyName}</p>
+                    )}
                   </div>
-                </div>
-              </div>
-            </div>
 
-            {/* Sidebar */}
-            <div className="lg:col-span-1 space-y-6">
-              {/* Action Buttons */}
-              <div className="p-6 rounded-lg border" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
-                <h3 className="font-bold mb-4" style={{ color: colors.text }}>Actions</h3>
-                <div className="space-y-3">
-                  <button
-                    onClick={() => handleSave(false)}
-                    disabled={isSaving}
-                    className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg font-medium transition-colors disabled:opacity-50"
-                    style={{ backgroundColor: colors.primary, color: 'white' }}
-                  >
-                    {isSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                    {isSaving ? 'Saving...' : 'Save Profile'}
-                  </button>
-                  
-                  {editingId && (
-                    <button
-                      onClick={handlePostJob}
-                      className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg font-medium transition-colors"
-                      style={{ backgroundColor: colors.success, color: 'white' }}
-                    >
-                      <Plus className="h-4 w-4" />
-                      Post New Job
-                    </button>
-                  )}
-                  
-                  <button
-                    onClick={handleNew}
-                    className="w-full flex items-center justify-center gap-2 py-3 px-4 border rounded-lg font-medium transition-colors hover:bg-gray-50"
-                    style={{ borderColor: colors.gray300, color: colors.gray700 }}
-                  >
-                    <Plus className="h-4 w-4" />
-                    New Profile
-                  </button>
-                  
-                  {formData.companyName && (
-                    <button
-                      onClick={handleExport}
-                      className="w-full flex items-center justify-center gap-2 py-3 px-4 border rounded-lg font-medium transition-colors hover:bg-gray-50"
-                      style={{ borderColor: colors.gray300, color: colors.gray700 }}
-                    >
-                      <Download className="h-4 w-4" />
-                      Export JSON
-                    </button>
-                  )}
-                </div>
-                
-                {editingId && (
-                  <div className="mt-4 pt-4 border-t space-y-3" style={{ borderColor: colors.gray200 }}>
-                    <button
-                      onClick={() => handleDelete(editingId)}
-                      className="w-full flex items-center justify-center gap-2 py-3 px-4 border rounded-lg font-medium transition-colors hover:bg-red-50"
-                      style={{ borderColor: colors.error, color: colors.error }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Delete Profile
-                    </button>
-                  </div>
-                )}
-              </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                        Industry *
+                      </label>
+                      <select
+                        name="industry"
+                        value={formData.industry}
+                        onChange={handleChange}
+                        className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                          errors.industry ? 'border-red-500' : ''
+                        }`}
+                        style={{ borderColor: errors.industry ? colors.error : colors.gray300 }}
+                      >
+                        <option value="">Select industry</option>
+                        {industries.map(industry => (
+                          <option key={industry} value={industry}>{industry}</option>
+                        ))}
+                      </select>
+                      {errors.industry && (
+                        <p className="text-sm mt-1" style={{ color: colors.error }}>{errors.industry}</p>
+                      )}
+                    </div>
 
-              {/* Profile Status */}
-              {editingId && (
-                <div className="p-6 rounded-lg border" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
-                  <h3 className="font-bold mb-4" style={{ color: colors.text }}>Profile Status</h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span style={{ color: colors.gray600 }}>Status:</span>
-                      <span className="flex items-center gap-1" style={{ color: colors.success }}>
-                        <CheckCircle className="h-3 w-3" />
-                        Saved
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span style={{ color: colors.gray600 }}>Profile ID:</span>
-                      <span style={{ color: colors.text, fontSize: '11px' }}>{editingId}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span style={{ color: colors.gray600 }}>Auto-save:</span>
-                      <span className="flex items-center gap-1" style={{ color: colors.primary }}>
-                        <RefreshCw className="h-3 w-3" />
-                        Active
-                      </span>
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                        Company Size *
+                      </label>
+                      <select
+                        name="companySize"
+                        value={formData.companySize}
+                        onChange={handleChange}
+                        className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                          errors.companySize ? 'border-red-500' : ''
+                        }`}
+                        style={{ borderColor: errors.companySize ? colors.error : colors.gray300 }}
+                      >
+                        <option value="">Select company size</option>
+                        {companySizes.map(size => (
+                          <option key={size} value={size}>{size}</option>
+                        ))}
+                      </select>
+                      {errors.companySize && (
+                        <p className="text-sm mt-1" style={{ color: colors.error }}>{errors.companySize}</p>
+                      )}
                     </div>
                   </div>
-                  
-                  <div className="mt-4 p-3 rounded-lg" style={{ backgroundColor: `${colors.warning}20` }}>
-                    <p className="text-xs" style={{ color: colors.warning }}>
-                      Editing Mode Active: Changes are auto-saved every 2 seconds. Make sure to complete your edits before navigating away.
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                        Website *
+                      </label>
+                      <input
+                        type="url"
+                        name="website"
+                        value={formData.website}
+                        onChange={handleChange}
+                        placeholder="https://yourcompany.com"
+                        className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                          errors.website ? 'border-red-500' : ''
+                        }`}
+                        style={{ borderColor: errors.website ? colors.error : colors.gray300 }}
+                      />
+                      {errors.website && (
+                        <p className="text-sm mt-1" style={{ color: colors.error }}>{errors.website}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                        Year Founded
+                      </label>
+                      <input
+                        type="number"
+                        name="yearFounded"
+                        value={formData.yearFounded}
+                        onChange={handleChange}
+                        placeholder="2020"
+                        min="1800"
+                        max={new Date().getFullYear()}
+                        className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                        style={{ borderColor: colors.gray300 }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Step 2: Location & Contact */}
+            {currentStep === 2 && (
+              <motion.div
+                key="step2"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="p-8"
+              >
+                <div className="text-center mb-8">
+                  <MapPin className="h-12 w-12 mx-auto mb-4" style={{ color: colors.primary }} />
+                  <h2 className="text-2xl font-bold mb-2" style={{ color: colors.text }}>
+                    Where can candidates find you?
+                  </h2>
+                  <p style={{ color: colors.gray600 }}>
+                    Provide location and contact information for interested candidates
+                  </p>
+                </div>
+
+                <div className="max-w-2xl mx-auto space-y-6">
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Headquarters Location *
+                    </label>
+                    <input
+                      type="text"
+                      name="headquarters"
+                      value={formData.headquarters}
+                      onChange={handleChange}
+                      placeholder="e.g. Toronto, Ontario, Canada"
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                        errors.headquarters ? 'border-red-500' : ''
+                      }`}
+                      style={{ borderColor: errors.headquarters ? colors.error : colors.gray300 }}
+                    />
+                    {errors.headquarters && (
+                      <p className="text-sm mt-1" style={{ color: colors.error }}>{errors.headquarters}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Business Address
+                    </label>
+                    <textarea
+                      name="businessAddress"
+                      value={formData.businessAddress}
+                      onChange={handleChange}
+                      placeholder="Full business address including postal code"
+                      rows="3"
+                      className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                      style={{ borderColor: colors.gray300 }}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                        Contact Email *
+                      </label>
+                      <input
+                        type="email"
+                        name="contactEmail"
+                        value={formData.contactEmail}
+                        onChange={handleChange}
+                        placeholder="careers@yourcompany.com"
+                        className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                          errors.contactEmail ? 'border-red-500' : ''
+                        }`}
+                        style={{ borderColor: errors.contactEmail ? colors.error : colors.gray300 }}
+                      />
+                      {errors.contactEmail && (
+                        <p className="text-sm mt-1" style={{ color: colors.error }}>{errors.contactEmail}</p>
+                      )}
+                      <p className="text-xs mt-1" style={{ color: colors.gray500 }}>
+                        Must match your website domain for verification
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                        Contact Phone
+                      </label>
+                      <input
+                        type="tel"
+                        name="contactPhone"
+                        value={formData.contactPhone}
+                        onChange={handleChange}
+                        placeholder="+1 (555) 123-4567"
+                        className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                        style={{ borderColor: colors.gray300 }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Main Contact Person *
+                    </label>
+                    <input
+                      type="text"
+                      name="contactPerson"
+                      value={formData.contactPerson}
+                      onChange={handleChange}
+                      placeholder="HR Manager / Hiring Manager name"
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                        errors.contactPerson ? 'border-red-500' : ''
+                      }`}
+                      style={{ borderColor: errors.contactPerson ? colors.error : colors.gray300 }}
+                    />
+                    {errors.contactPerson && (
+                      <p className="text-sm mt-1" style={{ color: colors.error }}>{errors.contactPerson}</p>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Step 3: Company Details */}
+            {currentStep === 3 && (
+              <motion.div
+                key="step3"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="p-8"
+              >
+                <div className="text-center mb-8">
+                  <FileText className="h-12 w-12 mx-auto mb-4" style={{ color: colors.primary }} />
+                  <h2 className="text-2xl font-bold mb-2" style={{ color: colors.text }}>
+                    Tell your company story
+                  </h2>
+                  <p style={{ color: colors.gray600 }}>
+                    Help candidates understand your company culture and mission
+                  </p>
+                </div>
+
+                <div className="max-w-2xl mx-auto space-y-6">
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Company Description *
+                    </label>
+                    <textarea
+                      name="description"
+                      value={formData.description}
+                      onChange={handleChange}
+                      placeholder="Describe your company, what you do, your mission, and what makes you unique. This will be shown to job seekers. (Minimum 100 characters)"
+                      rows="5"
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                        errors.description ? 'border-red-500' : ''
+                      }`}
+                      style={{ borderColor: errors.description ? colors.error : colors.gray300 }}
+                    />
+                    <div className="flex justify-between mt-1">
+                      {errors.description && (
+                        <p className="text-sm" style={{ color: colors.error }}>{errors.description}</p>
+                      )}
+                      <p className="text-sm ml-auto" style={{ color: colors.gray500 }}>
+                        {formData.description.length}/100 minimum
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Mission Statement
+                    </label>
+                    <textarea
+                      name="mission"
+                      value={formData.mission}
+                      onChange={handleChange}
+                      placeholder="What is your company's mission and purpose?"
+                      rows="3"
+                      className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                      style={{ borderColor: colors.gray300 }}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Vision Statement
+                    </label>
+                    <textarea
+                      name="vision"
+                      value={formData.vision}
+                      onChange={handleChange}
+                      placeholder="What is your company's vision for the future?"
+                      rows="3"
+                      className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                      style={{ borderColor: colors.gray300 }}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Company Values
+                    </label>
+                    <textarea
+                      name="companyValues"
+                      value={formData.companyValues}
+                      onChange={handleChange}
+                      placeholder="What core values drive your company culture?"
+                      rows="3"
+                      className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                      style={{ borderColor: colors.gray300 }}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Work Environment
+                    </label>
+                    <textarea
+                      name="workEnvironment"
+                      value={formData.workEnvironment}
+                      onChange={handleChange}
+                      placeholder="Describe your work environment, culture, and what it's like to work at your company"
+                      rows="3"
+                      className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                      style={{ borderColor: colors.gray300 }}
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Step 4: Benefits & Culture */}
+            {currentStep === 4 && (
+              <motion.div
+                key="step4"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="p-8"
+              >
+                <div className="text-center mb-8">
+                  <Award className="h-12 w-12 mx-auto mb-4" style={{ color: colors.primary }} />
+                  <h2 className="text-2xl font-bold mb-2" style={{ color: colors.text }}>
+                    What makes you stand out?
+                  </h2>
+                  <p style={{ color: colors.gray600 }}>
+                    Showcase your benefits and company culture to attract top talent
+                  </p>
+                </div>
+
+                <div className="max-w-4xl mx-auto">
+                  <div className="mb-8">
+                    <h3 className="text-lg font-semibold mb-4" style={{ color: colors.text }}>
+                      Benefits & Perks
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {benefitOptions.map((benefit) => (
+                        <label
+                          key={benefit}
+                          className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
+                          style={{ borderColor: colors.gray200 }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={formData.benefits.includes(benefit)}
+                            onChange={() => handleBenefitToggle(benefit)}
+                            className="rounded"
+                            style={{ accentColor: colors.primary }}
+                          />
+                          <span className="text-sm" style={{ color: colors.text }}>{benefit}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mb-8">
+                    <h3 className="text-lg font-semibold mb-4" style={{ color: colors.text }}>
+                      Social Media & Online Presence
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      <div>
+                        <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                          LinkedIn Company Page
+                        </label>
+                        <input
+                          type="url"
+                          name="socialMedia.linkedin"
+                          value={formData.socialMedia.linkedin}
+                          onChange={handleChange}
+                          placeholder="https://linkedin.com/company/yourcompany"
+                          className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                          style={{ borderColor: colors.gray300 }}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                          Twitter Profile
+                        </label>
+                        <input
+                          type="url"
+                          name="socialMedia.twitter"
+                          value={formData.socialMedia.twitter}
+                          onChange={handleChange}
+                          placeholder="https://twitter.com/yourcompany"
+                          className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                          style={{ borderColor: colors.gray300 }}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                          Facebook Page
+                        </label>
+                        <input
+                          type="url"
+                          name="socialMedia.facebook"
+                          value={formData.socialMedia.facebook}
+                          onChange={handleChange}
+                          placeholder="https://facebook.com/yourcompany"
+                          className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                          style={{ borderColor: colors.gray300 }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4" style={{ color: colors.text }}>
+                      Visual Assets
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                          Company Logo URL
+                        </label>
+                        <input
+                          type="url"
+                          name="logoUrl"
+                          value={formData.logoUrl}
+                          onChange={handleChange}
+                          placeholder="https://example.com/logo.png"
+                          className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                          style={{ borderColor: colors.gray300 }}
+                        />
+                        <p className="text-xs mt-1" style={{ color: colors.gray500 }}>
+                          Upload your logo to a service like Imgur or Google Drive
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                          Cover Image URL
+                        </label>
+                        <input
+                          type="url"
+                          name="coverImageUrl"
+                          value={formData.coverImageUrl}
+                          onChange={handleChange}
+                          placeholder="https://example.com/cover.jpg"
+                          className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                          style={{ borderColor: colors.gray300 }}
+                        />
+                        <p className="text-xs mt-1" style={{ color: colors.gray500 }}>
+                          Office photos or company culture images work well
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Step 5: Verification */}
+            {currentStep === 5 && (
+              <motion.div
+                key="step5"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="p-8"
+              >
+                <div className="text-center mb-8">
+                  <Shield className="h-12 w-12 mx-auto mb-4" style={{ color: colors.primary }} />
+                  <h2 className="text-2xl font-bold mb-2" style={{ color: colors.text }}>
+                    Verify your identity
+                  </h2>
+                  <p style={{ color: colors.gray600 }}>
+                    We need to verify you're authorized to post jobs for this company
+                  </p>
+                </div>
+
+                <div className="max-w-2xl mx-auto space-y-6">
+                  <div className="p-4 rounded-lg" style={{ backgroundColor: `${colors.info}10`, borderColor: colors.info }}>
+                    <div className="flex items-start gap-3">
+                      <AlertCircle className="h-5 w-5 mt-0.5" style={{ color: colors.info }} />
+                      <div>
+                        <h3 className="font-medium" style={{ color: colors.info }}>
+                          Verification Requirements
+                        </h3>
+                        <ul className="text-sm mt-2 space-y-1" style={{ color: colors.info }}>
+                          <li>• Your work email must match the company website domain</li>
+                          <li>• We'll send a verification email to confirm your identity</li>
+                          <li>• Your profile will be reviewed within 24-48 hours</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Your Work Email *
+                    </label>
+                    <input
+                      type="email"
+                      name="employerEmail"
+                      value={formData.employerEmail}
+                      onChange={handleChange}
+                      placeholder="your.name@yourcompany.com"
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                        errors.employerEmail ? 'border-red-500' : ''
+                      }`}
+                      style={{ borderColor: errors.employerEmail ? colors.error : colors.gray300 }}
+                    />
+                    {errors.employerEmail && (
+                      <p className="text-sm mt-1" style={{ color: colors.error }}>{errors.employerEmail}</p>
+                    )}
+                    <p className="text-xs mt-1" style={{ color: colors.gray500 }}>
+                      Must be your work email with company domain
                     </p>
                   </div>
-                </div>
-              )}
 
-              {/* Form Help */}
-              <div className="p-6 rounded-lg border" style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
-                <h3 className="font-bold mb-4" style={{ color: colors.text }}>Help & Tips</h3>
-                <div className="space-y-3 text-sm" style={{ color: colors.gray600 }}>
-                  <p>• Fill out all required fields marked with *</p>
-                  <p>• Company description should be at least 50 characters</p>
-                  <p>• Use valid URLs for website and social media links</p>
-                  <p>• Select relevant benefits that you offer employees</p>
-                  <p>• Auto-save occurs every 2 seconds while editing</p>
-                  <p>• Export your data as JSON for backup</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Saved Profiles List View */}
-        {currentView === 'list' && (
-          <div>
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold" style={{ color: colors.text }}>
-                Saved Company Profiles
-              </h2>
-              <button
-                onClick={handleNew}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors"
-                style={{ backgroundColor: colors.primary, color: 'white' }}
-              >
-                <Plus className="h-4 w-4" />
-                Create New Profile
-              </button>
-            </div>
-
-            {profiles.length > 0 ? (
-              <div className="space-y-4">
-                {profiles.map((profile) => (
-                  <div key={profile.id} className="p-6 rounded-lg border hover:shadow-md transition-all"
-                       style={{ backgroundColor: colors.background, borderColor: colors.gray200 }}>
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-lg mb-2" style={{ color: colors.text }}>
-                          {profile.companyName}
-                        </h3>
-                        <div className="flex items-center gap-4 text-sm mb-3" style={{ color: colors.gray600 }}>
-                          <span>{profile.industry}</span>
-                          <span>{profile.companySize}</span>
-                          <span>{profile.headquarters}</span>
-                        </div>
-                        <p className="text-sm mb-3 line-clamp-2" style={{ color: colors.gray700 }}>
-                          {profile.description}
-                        </p>
-                        <div className="flex items-center gap-4 text-xs" style={{ color: colors.gray500 }}>
-                          <span>Created: {new Date(profile.createdAt).toLocaleDateString()}</span>
-                          <span>Updated: {new Date(profile.updatedAt).toLocaleDateString()}</span>
-                          <span>{profile.benefits.length} benefits selected</span>
-                        </div>
-                      </div>
-                      
-                      <div className="flex gap-2 ml-4">
-                        <button
-                          onClick={() => handleLoad(profile.id)}
-                          className="flex items-center gap-1 px-3 py-2 rounded-lg transition-colors"
-                          style={{ backgroundColor: colors.primary, color: 'white' }}
-                        >
-                          <Edit className="h-4 w-4" />
-                          Edit
-                        </button>
-                        
-                        <button
-                          onClick={() => {
-                            const confirmPostJob = window.confirm(
-                              `POST JOB FOR ${profile.companyName.toUpperCase()}\n\nThis will load the company profile and redirect you to the job posting form.\n\nContinue?`
-                            );
-                            if (confirmPostJob) {
-                              handleLoad(profile.id);
-                              setTimeout(() => handlePostJob(), 500);
-                            }
-                          }}
-                          className="flex items-center gap-1 px-3 py-2 rounded-lg transition-colors"
-                          style={{ backgroundColor: colors.success, color: 'white' }}
-                        >
-                          <Plus className="h-4 w-4" />
-                          Post Job
-                        </button>
-                        
-                        <button
-                          onClick={() => handleDelete(profile.id)}
-                          className="flex items-center gap-1 px-3 py-2 rounded-lg transition-colors hover:bg-red-50"
-                          style={{ color: colors.error, border: `1px solid ${colors.error}` }}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          Delete
-                        </button>
-                      </div>
-                    </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Your Job Title *
+                    </label>
+                    <input
+                      type="text"
+                      name="employerTitle"
+                      value={formData.employerTitle}
+                      onChange={handleChange}
+                      placeholder="e.g. HR Manager, Hiring Manager, CEO"
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                        errors.employerTitle ? 'border-red-500' : ''
+                      }`}
+                      style={{ borderColor: errors.employerTitle ? colors.error : colors.gray300 }}
+                    />
+                    {errors.employerTitle && (
+                      <p className="text-sm mt-1" style={{ color: colors.error }}>{errors.employerTitle}</p>
+                    )}
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <Building className="h-16 w-16 mx-auto mb-4" style={{ color: colors.gray300 }} />
-                <h3 className="text-lg font-semibold mb-2" style={{ color: colors.text }}>
-                  No company profiles saved
-                </h3>
-                <p className="mb-6" style={{ color: colors.gray600 }}>
-                  Create your first company profile to get started
-                </p>
-                <button
-                  onClick={handleNew}
-                  className="flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-colors mx-auto"
-                  style={{ backgroundColor: colors.primary, color: 'white' }}
-                >
-                  <Plus className="h-5 w-5" />
-                  Create Your First Profile
-                </button>
-              </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
+                      Your LinkedIn Profile (Optional)
+                    </label>
+                    <input
+                      type="url"
+                      name="employerLinkedin"
+                      value={formData.employerLinkedin}
+                      onChange={handleChange}
+                      placeholder="https://linkedin.com/in/yourname"
+                      className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors"
+                      style={{ borderColor: colors.gray300 }}
+                    />
+                    <p className="text-xs mt-1" style={{ color: colors.gray500 }}>
+                      Helps verify your role at the company
+                    </p>
+                  </div>
+
+                  {errors.submit && (
+                    <div className="p-4 rounded-lg" style={{ backgroundColor: `${colors.error}10` }}>
+                      <p className="text-sm" style={{ color: colors.error }}>{errors.submit}</p>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
             )}
+          </AnimatePresence>
+
+          {/* Navigation */}
+          <div className="px-8 py-6 border-t flex justify-between items-center" style={{ borderColor: colors.gray200 }}>
+            <button
+              onClick={prevStep}
+              className={`flex items-center gap-2 px-6 py-3 border rounded-lg font-medium transition-colors ${
+                currentStep === 1 ? 'cursor-not-allowed opacity-50' : 'hover:bg-gray-50'
+              }`}
+              style={{
+                borderColor: colors.gray300,
+                color: colors.gray700
+              }}
+              disabled={currentStep === 1}
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Previous
+            </button>
+
+            <div className="flex items-center gap-4">
+              <span className="text-sm" style={{ color: colors.gray600 }}>
+                Step {currentStep} of {steps.length - 1}
+              </span>
+
+              {currentStep < 5 ? (
+                <button
+                  onClick={nextStep}
+                  className="flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-colors"
+                  style={{
+                    backgroundColor: colors.primary,
+                    color: colors.background
+                  }}
+                >
+                  Next
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              ) : (
+                <button
+                  onClick={handleSubmit}
+                  disabled={isSubmitting}
+                  className="flex items-center gap-2 px-8 py-3 rounded-lg font-medium transition-colors disabled:opacity-50"
+                  style={{
+                    backgroundColor: colors.success,
+                    color: colors.background
+                  }}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+                      Creating Profile...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="h-4 w-4" />
+                      Create Profile
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
-        )}
+        </div>
+
+        {/* Progress Summary */}
+        <div className="mt-8 p-6 rounded-lg border" style={{ backgroundColor: colors.background }}>
+          <h3 className="font-semibold mb-4" style={{ color: colors.text }}>
+            Profile Completion: {completionScore}%
+          </h3>
+          <div className="w-full rounded-full h-3 mb-4" style={{ backgroundColor: colors.gray200 }}>
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${completionScore}%` }}
+              transition={{ duration: 0.5 }}
+              className="h-3 rounded-full"
+              style={{ backgroundColor: colors.primary }}
+            />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div className="flex items-center gap-2">
+              <CheckCircle className="h-4 w-4" style={{ 
+                color: completionScore >= 60 ? colors.success : colors.gray400 
+              }} />
+              <span style={{ color: colors.gray600 }}>Basic Info Complete</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle className="h-4 w-4" style={{ 
+                color: completionScore >= 80 ? colors.success : colors.gray400 
+              }} />
+              <span style={{ color: colors.gray600 }}>Ready to Post Jobs</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Star className="h-4 w-4" style={{ 
+                color: completionScore >= 95 ? colors.success : colors.gray400 
+              }} />
+              <span style={{ color: colors.gray600 }}>Optimized Profile</span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
 };
 
-export default CompanyProfile;
+export default CreateCompanyProfile;

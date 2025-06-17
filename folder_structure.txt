@@ -1,0 +1,95 @@
+Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
+├── .env
+├── README.md
+├── backend
+│   ├── .env
+│   ├── api
+│   │   ├── companies.js
+│   │   └── jobs.js
+│   ├── config
+│   │   └── database.js
+│   ├── controllers
+│   │   └── authController.js
+│   ├── data
+│   │   ├── company_profiles.json
+│   │   ├── company_profiles.json.bak
+│   │   ├── employer_profiles.json
+│   │   ├── employers_profiles.json.bak
+│   │   ├── job_applications.json
+│   │   ├── job_applications.json.bak
+│   │   ├── job_postings100.json
+│   │   ├── jobseeker_profiles.json
+│   │   ├── jobseeker_profiles.json.bak
+│   │   ├── saved_jobs.json
+│   │   ├── saved_jobs.json.bak
+│   │   ├── social_auths.json
+│   │   ├── socual_auth.json.bak
+│   │   ├── user_sessions.json
+│   │   ├── users.json
+│   │   ├── users.json.bak
+│   │   └── users_sessions.json.bak
+│   ├── middleware
+│   │   └── auth.js
+│   ├── models
+│   │   ├── Job.js
+│   │   ├── JobApplication.js
+│   │   ├── SavedJob.js
+│   │   ├── User.js
+│   │   └── UserSession.js
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── routes
+│   │   ├── applications.js
+│   │   ├── auth.js
+│   │   └── jobs.js
+│   ├── server.js
+│   ├── services
+│   │   ├── googleAuth.js
+│   │   └── linkedinAuth.js
+│   ├── test-connection.js
+│   └── utils
+│       └── jwt.js
+├── package-lock.json
+├── package.json
+├── public
+│   ├── assets
+│   │   └── workethnic-hero.png
+│   ├── favicon.ico
+│   ├── index.html
+│   ├── logo192.png
+│   ├── logo512.png
+│   ├── manifest.json
+│   └── robots.txt
+└── src
+    ├── .env
+    ├── App.css
+    ├── App.js
+    ├── App.test.js
+    ├── components
+    │   ├── common
+    │   │   └── ColorPalette.js
+    │   └── layout
+    │       ├── Footer.js
+    │       └── Header.js
+    ├── index.css
+    ├── index.js
+    ├── logo.svg
+    ├── pages
+    │   ├── CompanyProfile.js
+    │   ├── EmployerDashboard.js
+    │   ├── FindJobs.js
+    │   ├── Home.js
+    │   ├── Home.js.bak
+    │   ├── JobSeekerDashboard.js
+    │   ├── Login.js
+    │   ├── MyApplications.js
+    │   ├── PostJob.js
+    │   ├── Signup.js
+    │   ├── SignupSuccess.js
+    │   └── WebsiteHome.js
+    ├── reportWebVitals.js
+    ├── services
+    │   └── api.js
+    ├── setupTests.js
+    └── styles
+        └── globals.css

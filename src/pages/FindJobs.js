@@ -4,19 +4,32 @@ import {
   DollarSign, Building, Users, Star, X, ExternalLink, 
   Briefcase, Calendar, Award, Clock, Filter, SortAsc,
   TrendingUp, Eye, Target, CheckCircle, AlertCircle,
-  ArrowRight, RefreshCw, Settings, Info
+  ArrowRight, RefreshCw, Settings, Info, Send, Heart,
+  Share2, Bell, BellOff, Shield, Loader, ChevronUp
 } from 'lucide-react';
-//import { useTheme } from '../components/common/ColorPalette';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useTheme,ThemeProvider} from '../components/common/ColorPalette';
-// Enhanced Constants and Configuration
+import { useTheme, ThemeProvider } from '../components/common/ColorPalette';
+
+// Enhanced Configuration
 const JOB_CONFIG = {
   jobsPerPage: 12,
   maxSkillsDisplay: 8,
   maxRequirementsDisplay: 5,
   maxBenefitsDisplay: 6,
   autoSaveDelay: 1000,
-  searchDebounceDelay: 300
+  searchDebounceDelay: 300,
+  apiRetryAttempts: 3,
+  apiTimeout: 10000
+};
+
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+
+const API_ENDPOINTS = {
+  jobs: '/jobs',
+  savedJobs: '/jobs/saved',
+  applications: '/applications',
+  auth: '/auth',
+  profile: '/profile'
 };
 
 const FILTER_OPTIONS = {
@@ -71,66 +84,94 @@ const BENEFIT_KEYWORDS = [
   'stock options', 'equity', 'training', 'conference', 'education'
 ];
 
-// Enhanced Hook for Job Data Management
-const useJobData = () => {
-  const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [lastFetch, setLastFetch] = useState(null);
+// API Service
+const apiService = {
+  request: async (endpoint, options = {}) => {
+    const url = `${API_BASE_URL}${endpoint}`;
+    const config = {
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+      },
+      ...options
+    };
 
-  const fetchJobs = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+    const response = await fetch(url, config);
+    const data = await response.json();
     
-    try {
-      const response = await fetch('http://localhost:5000/jobs');
-      if (!response.ok) {
-        throw new Error(`Failed to fetch jobs: ${response.status} ${response.statusText}`);
-      }
-      
-      const data = await response.json();
-      const mappedJobs = data.map((job, index) => ({
-        id: job.id || `job-${index}`,
-        title: job.title || 'Untitled Position',
-        company: job.company_name || 'Unknown Company',
-        location: job.location || 'Remote',
-        salary: job.normalized_salary
-          ? `$${Number(job.normalized_salary).toLocaleString()}/year`
-          : 'Competitive salary',
-        salaryNum: Number(job.normalized_salary) || 0,
-        badges: [
-          job.formatted_work_type, 
-          job.remote_allowed === '1.0' || job.remote_allowed === true ? 'Remote' : null,
-          job.experience_level
-        ].filter(Boolean),
-        description: job.description || 'No description available',
-        jobUrl: job.job_posting_url || null,
-        skills: extractSkills(job.description || ''),
-        postedDate: job.posted_date || new Date().toISOString(),
-        companySize: job.company_size || null,
-        requirements: extractRequirements(job.description || ''),
-        benefits: extractBenefits(job.description || ''),
-        department: job.department || null,
-        matchScore: Math.floor(Math.random() * 30 + 70),
-        isUrgent: job.urgent || false,
-        isFeatured: job.featured || false
-      }));
+    if (!response.ok) {
+      throw new Error(data.message || `HTTP ${response.status}: ${response.statusText}`);
+    }
+    
+    return data;
+  }
+};
 
-      setJobs(mappedJobs);
-      setLastFetch(new Date());
-      
-    } catch (err) {
-      console.error('Error fetching jobs:', err);
-      setError(err.message || 'Failed to load jobs. Please try again later.');
+// Enhanced Authentication Hook
+const useAuth = () => {
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const checkAuthStatus = useCallback(async () => {
+    try {
+      const token = localStorage.getItem('authToken');
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+
+      const response = await apiService.request('/auth/verify', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (response.success) {
+        setUser(response.user);
+        setIsAuthenticated(true);
+      } else {
+        localStorage.removeItem('authToken');
+      }
+    } catch (error) {
+      console.error('Auth verification failed:', error);
+      localStorage.removeItem('authToken');
     } finally {
       setLoading(false);
     }
   }, []);
 
-  return { jobs, loading, error, lastFetch, fetchJobs };
+  useEffect(() => {
+    checkAuthStatus();
+  }, [checkAuthStatus]);
+
+  const login = useCallback(async (credentials) => {
+    try {
+      const response = await apiService.request('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(credentials)
+      });
+
+      if (response.success) {
+        localStorage.setItem('authToken', response.token);
+        setUser(response.user);
+        setIsAuthenticated(true);
+        return response;
+      }
+      throw new Error(response.message || 'Login failed');
+    } catch (error) {
+      throw error;
+    }
+  }, []);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem('authToken');
+    setUser(null);
+    setIsAuthenticated(false);
+  }, []);
+
+  return { user, isAuthenticated, loading, login, logout, checkAuthStatus };
 };
 
-// Enhanced Utility Functions
+// Utility Functions
 const extractSkills = (text) => {
   if (!text) return [];
   const textLower = text.toLowerCase();
@@ -192,7 +233,7 @@ const calculateMatchScore = (job, searchQuery, filters) => {
   return Math.min(score, 99);
 };
 
-// Enhanced Search Hook with Debouncing
+// Search Debounce Hook
 const useSearchDebounce = (value, delay) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
 
@@ -209,7 +250,193 @@ const useSearchDebounce = (value, delay) => {
   return debouncedValue;
 };
 
-// Enhanced Suggestion Component
+// Enhanced Job Data Hook with CRUD Operations
+const useJobData = () => {
+  const [jobs, setJobs] = useState([]);
+  const [savedJobs, setSavedJobs] = useState(new Set());
+  const [appliedJobs, setAppliedJobs] = useState(new Set());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [lastFetch, setLastFetch] = useState(null);
+  const [totalJobs, setTotalJobs] = useState(0);
+  const { isAuthenticated, user } = useAuth();
+
+  // Fetch Jobs with Filters
+  const fetchJobs = useCallback(async (filters = {}, page = 1) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const queryParams = new URLSearchParams({
+        page: page.toString(),
+        limit: JOB_CONFIG.jobsPerPage.toString(),
+        ...filters
+      });
+
+      const response = await apiService.request(`${API_ENDPOINTS.jobs}?${queryParams}`);
+      
+      if (response.success || response.data) {
+        const jobsData = response.data || response;
+        const mappedJobs = jobsData.map(job => ({
+          id: job._id || job.id,
+          title: job.title || 'Untitled Position',
+          company: job.company_name || job.company || 'Unknown Company',
+          location: job.location || 'Remote',
+          salary: job.salary || job.normalized_salary 
+            ? `$${Number(job.salary || job.normalized_salary).toLocaleString()}/year`
+            : 'Competitive salary',
+          salaryNum: Number(job.salary || job.normalized_salary) || 0,
+          badges: [
+            job.job_type || job.formatted_work_type,
+            job.remote_allowed === true || job.remote_allowed === '1.0' ? 'Remote' : null,
+            job.experience_level
+          ].filter(Boolean),
+          description: job.description || 'No description available',
+          jobUrl: job.job_posting_url || job.external_url || null,
+          skills: job.skills || extractSkills(job.description || ''),
+          requirements: job.requirements || extractRequirements(job.description || ''),
+          benefits: job.benefits || extractBenefits(job.description || ''),
+          postedDate: job.posted_date || job.createdAt || new Date().toISOString(),
+          companySize: job.company_size || null,
+          department: job.department || null,
+          employerId: job.employer_id || job.employerId,
+          isUrgent: job.urgent || false,
+          isFeatured: job.featured || false,
+          applicationDeadline: job.application_deadline,
+          matchScore: job.match_score || Math.floor(Math.random() * 30 + 70)
+        }));
+
+        setJobs(mappedJobs);
+        setTotalJobs(response.total || response.count || mappedJobs.length);
+        setLastFetch(new Date());
+      }
+    } catch (err) {
+      console.error('Error fetching jobs:', err);
+      setError(err.message || 'Failed to load jobs. Please try again later.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Fetch Saved Jobs
+  const fetchSavedJobs = useCallback(async () => {
+    if (!isAuthenticated) return;
+
+    try {
+      const response = await apiService.request(API_ENDPOINTS.savedJobs, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` }
+      });
+
+      if (response.success || response.data) {
+        const savedData = response.data || response;
+        const savedJobIds = new Set(savedData.map(saved => saved.job_id || saved.jobId));
+        setSavedJobs(savedJobIds);
+      }
+    } catch (err) {
+      console.error('Error fetching saved jobs:', err);
+    }
+  }, [isAuthenticated]);
+
+  // Fetch Applied Jobs
+  const fetchAppliedJobs = useCallback(async () => {
+    if (!isAuthenticated) return;
+
+    try {
+      const response = await apiService.request(API_ENDPOINTS.applications, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` }
+      });
+
+      if (response.success || response.data) {
+        const appliedData = response.data || response;
+        const appliedJobIds = new Set(appliedData.map(app => app.job_id || app.jobId));
+        setAppliedJobs(appliedJobIds);
+      }
+    } catch (err) {
+      console.error('Error fetching applied jobs:', err);
+    }
+  }, [isAuthenticated]);
+
+  // Save/Unsave Job
+  const toggleSaveJob = useCallback(async (jobId) => {
+    if (!isAuthenticated) {
+      alert('Please log in to save jobs');
+      return;
+    }
+
+    try {
+      const isSaved = savedJobs.has(jobId);
+      
+      if (isSaved) {
+        await apiService.request(`${API_ENDPOINTS.savedJobs}/${jobId}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` }
+        });
+        setSavedJobs(prev => {
+          const updated = new Set(prev);
+          updated.delete(jobId);
+          return updated;
+        });
+      } else {
+        await apiService.request(API_ENDPOINTS.savedJobs, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` },
+          body: JSON.stringify({ job_id: jobId })
+        });
+        setSavedJobs(prev => new Set([...prev, jobId]));
+      }
+    } catch (err) {
+      console.error('Error toggling save job:', err);
+      setError('Failed to save job. Please try again.');
+    }
+  }, [isAuthenticated, savedJobs]);
+
+  // Apply to Job
+  const applyToJob = useCallback(async (jobId, applicationData = {}) => {
+    if (!isAuthenticated) {
+      alert('Please log in to apply to jobs');
+      return;
+    }
+
+    try {
+      const response = await apiService.request(API_ENDPOINTS.applications, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` },
+        body: JSON.stringify({
+          job_id: jobId,
+          cover_letter: applicationData.coverLetter || '',
+          resume_url: applicationData.resumeUrl || '',
+          ...applicationData
+        })
+      });
+
+      if (response.success) {
+        setAppliedJobs(prev => new Set([...prev, jobId]));
+        return response;
+      }
+      throw new Error(response.message || 'Application failed');
+    } catch (err) {
+      console.error('Error applying to job:', err);
+      throw err;
+    }
+  }, [isAuthenticated]);
+
+  return {
+    jobs,
+    savedJobs,
+    appliedJobs,
+    loading,
+    error,
+    lastFetch,
+    totalJobs,
+    fetchJobs,
+    fetchSavedJobs,
+    fetchAppliedJobs,
+    toggleSaveJob,
+    applyToJob
+  };
+};
+
+// Suggestion Dropdown Component
 const SuggestionDropdown = ({ 
   suggestions, 
   onSelect, 
@@ -246,7 +473,7 @@ const SuggestionDropdown = ({
   );
 };
 
-// Enhanced Filter Badge Component
+// Filter Badge Component
 const FilterBadge = ({ label, onRemove, color = 'primary' }) => {
   const { colors } = useTheme();
   const badgeColor = colors[color] || colors.primary;
@@ -270,7 +497,7 @@ const FilterBadge = ({ label, onRemove, color = 'primary' }) => {
   );
 };
 
-// Enhanced Stats Card Component
+// Stats Card Component
 const StatsCard = ({ icon: Icon, value, label, color = 'primary' }) => {
   const { colors } = useTheme();
   const cardColor = colors[color] || colors.primary;
@@ -291,10 +518,144 @@ const StatsCard = ({ icon: Icon, value, label, color = 'primary' }) => {
   );
 };
 
+// Application Modal Component
+const ApplicationModal = ({ job, isOpen, onClose, onSubmit }) => {
+  const { colors } = useTheme();
+  const [coverLetter, setCoverLetter] = useState('');
+  const [resumeFile, setResumeFile] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    
+    try {
+      await onSubmit(job.id, {
+        coverLetter,
+        resumeFile
+      });
+      onClose();
+    } catch (error) {
+      console.error('Application failed:', error);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-bold" style={{ color: colors.text }}>
+              Apply to {job.title}
+            </h2>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-gray-100 rounded-full"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="space-y-6">
+            <div>
+              <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>
+                Cover Letter
+              </label>
+              <textarea
+                value={coverLetter}
+                onChange={(e) => setCoverLetter(e.target.value)}
+                rows={6}
+                className="w-full p-3 border rounded-lg resize-none focus:ring-2 focus:outline-none"
+                style={{
+                  borderColor: colors.gray300,
+                  backgroundColor: colors.background
+                }}
+                placeholder="Write a compelling cover letter..."
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>
+                Resume
+              </label>
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx"
+                onChange={(e) => setResumeFile(e.target.files[0])}
+                className="w-full p-3 border rounded-lg"
+                style={{
+                  borderColor: colors.gray300,
+                  backgroundColor: colors.background
+                }}
+              />
+              <p className="text-sm mt-1" style={{ color: colors.gray600 }}>
+                Supported formats: PDF, DOC, DOCX (Max 5MB)
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={handleSubmit}
+                disabled={submitting}
+                className="flex-1 flex items-center justify-center gap-2 py-3 px-6 rounded-lg font-semibold transition-all disabled:opacity-50"
+                style={{
+                  backgroundColor: colors.primary,
+                  color: colors.background
+                }}
+              >
+                {submitting ? (
+                  <>
+                    <Loader className="h-5 w-5 animate-spin" />
+                    Submitting...
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-5 w-5" />
+                    Submit Application
+                  </>
+                )}
+              </button>
+              <button
+                onClick={onClose}
+                className="px-6 py-3 border rounded-lg font-semibold transition-colors"
+                style={{
+                  borderColor: colors.gray300,
+                  color: colors.gray700,
+                  backgroundColor: colors.background
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Main FindJobs Component
 const FindJobs = () => {
   const { colors } = useTheme();
-  const { jobs, loading, error, lastFetch, fetchJobs } = useJobData();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const {
+    jobs,
+    savedJobs,
+    appliedJobs,
+    loading,
+    error,
+    lastFetch,
+    totalJobs,
+    fetchJobs,
+    fetchSavedJobs,
+    fetchAppliedJobs,
+    toggleSaveJob,
+    applyToJob
+  } = useJobData();
 
   // Search and Filter States
   const [searchQuery, setSearchQuery] = useState('');
@@ -311,10 +672,10 @@ const FindJobs = () => {
   // UI States
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedJob, setSelectedJob] = useState(null);
-  const [savedJobs, setSavedJobs] = useState(new Set());
-  const [appliedJobs, setAppliedJobs] = useState(new Set());
   const [viewedJobs, setViewedJobs] = useState(new Set());
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [showApplicationModal, setShowApplicationModal] = useState(false);
+  const [selectedJobForApplication, setSelectedJobForApplication] = useState(null);
 
   // Suggestion States
   const [showJobSuggestions, setShowJobSuggestions] = useState(false);
@@ -369,136 +730,75 @@ const FindJobs = () => {
     ).slice(0, 8);
   }, [debouncedLocationQuery, locationSuggestions]);
 
-  // Main filtering and sorting logic
-  const filteredAndSortedJobs = useMemo(() => {
-    let filtered = [...jobs];
+  // Calculate total pages
+  const totalPages = Math.ceil(totalJobs / JOB_CONFIG.jobsPerPage);
 
-    // Apply search filters
-    if (debouncedSearchQuery) {
-      const query = debouncedSearchQuery.toLowerCase();
-      filtered = filtered.filter(job =>
-        job.title.toLowerCase().includes(query) ||
-        job.company.toLowerCase().includes(query) ||
-        job.description.toLowerCase().includes(query) ||
-        job.skills.some(skill => skill.toLowerCase().includes(query))
-      );
-    }
+  // Build search filters
+  const buildSearchFilters = useCallback(() => {
+    const searchFilters = {};
+    
+    if (debouncedSearchQuery) searchFilters.search = debouncedSearchQuery;
+    if (debouncedLocationQuery) searchFilters.location = debouncedLocationQuery;
+    if (filters.jobType) searchFilters.job_type = filters.jobType;
+    if (filters.experience) searchFilters.experience = filters.experience;
+    if (filters.salary) searchFilters.min_salary = filters.salary;
+    if (filters.remote) searchFilters.remote = 'true';
+    if (filters.postedWithin) searchFilters.posted_within = filters.postedWithin;
+    if (sortBy && sortBy !== 'relevance') searchFilters.sort = sortBy;
 
-    if (debouncedLocationQuery) {
-      const location = debouncedLocationQuery.toLowerCase();
-      filtered = filtered.filter(job =>
-        job.location.toLowerCase().includes(location) ||
-        (location.includes('remote') && job.badges.includes('Remote'))
-      );
-    }
-
-    // Apply other filters
-    if (filters.jobType) {
-      filtered = filtered.filter(job =>
-        job.badges.some(badge => 
-          badge.toLowerCase().includes(filters.jobType.toLowerCase())
-        )
-      );
-    }
-
-    if (filters.experience) {
-      filtered = filtered.filter(job =>
-        job.badges.some(badge => 
-          badge.toLowerCase().includes(filters.experience.toLowerCase())
-        )
-      );
-    }
-
-    if (filters.salary) {
-      const minSalary = parseInt(filters.salary);
-      filtered = filtered.filter(job => job.salaryNum >= minSalary);
-    }
-
-    if (filters.remote) {
-      filtered = filtered.filter(job => 
-        job.badges.includes('Remote') || 
-        job.location.toLowerCase().includes('remote')
-      );
-    }
-
-    if (filters.postedWithin) {
-      const daysAgo = parseInt(filters.postedWithin);
-      const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() - daysAgo);
-      
-      filtered = filtered.filter(job => 
-        new Date(job.postedDate) >= cutoffDate
-      );
-    }
-
-    // Update match scores
-    filtered = filtered.map(job => ({
-      ...job,
-      matchScore: calculateMatchScore(job, debouncedSearchQuery, filters)
-    }));
-
-    // Apply sorting
-    switch (sortBy) {
-      case 'date':
-        filtered.sort((a, b) => new Date(b.postedDate) - new Date(a.postedDate));
-        break;
-      case 'salary':
-        filtered.sort((a, b) => b.salaryNum - a.salaryNum);
-        break;
-      case 'match':
-        filtered.sort((a, b) => b.matchScore - a.matchScore);
-        break;
-      case 'relevance':
-      default:
-        // Combine match score with recency and other factors
-        filtered.sort((a, b) => {
-          const scoreA = a.matchScore + (a.isFeatured ? 10 : 0) + (a.isUrgent ? 5 : 0);
-          const scoreB = b.matchScore + (b.isFeatured ? 10 : 0) + (b.isUrgent ? 5 : 0);
-          return scoreB - scoreA;
-        });
-        break;
-    }
-
-    return filtered;
-  }, [jobs, debouncedSearchQuery, debouncedLocationQuery, filters, sortBy]);
-
-  // Pagination
-  const paginatedJobs = useMemo(() => {
-    const startIndex = (currentPage - 1) * JOB_CONFIG.jobsPerPage;
-    return filteredAndSortedJobs.slice(startIndex, startIndex + JOB_CONFIG.jobsPerPage);
-  }, [filteredAndSortedJobs, currentPage]);
-
-  const totalPages = Math.ceil(filteredAndSortedJobs.length / JOB_CONFIG.jobsPerPage);
+    return searchFilters;
+  }, [debouncedSearchQuery, debouncedLocationQuery, filters, sortBy]);
 
   // Event Handlers
-  const handleSearch = useCallback(() => {
+  const handleSearch = useCallback(async () => {
     setCurrentPage(1);
     setShowJobSuggestions(false);
     setShowLocationSuggestions(false);
     
-    if (filteredAndSortedJobs.length > 0 && (!selectedJob || !filteredAndSortedJobs.find(job => job.id === selectedJob.id))) {
-      setSelectedJob(filteredAndSortedJobs[0]);
+    const searchFilters = buildSearchFilters();
+    await fetchJobs(searchFilters, 1);
+    
+    if (jobs.length > 0 && (!selectedJob || !jobs.find(job => job.id === selectedJob.id))) {
+      setSelectedJob(jobs[0]);
     }
-  }, [filteredAndSortedJobs, selectedJob]);
+  }, [buildSearchFilters, fetchJobs, jobs, selectedJob]);
+
+  const handlePageChange = useCallback(async (page) => {
+    setCurrentPage(page);
+    const searchFilters = buildSearchFilters();
+    await fetchJobs(searchFilters, page);
+  }, [buildSearchFilters, fetchJobs]);
 
   const handleJobSelect = useCallback((job) => {
     setSelectedJob(job);
     setViewedJobs(prev => new Set([...prev, job.id]));
   }, []);
 
-  const toggleSaveJob = useCallback((jobId, event) => {
+  const handleSaveJob = useCallback(async (jobId, event) => {
     event?.stopPropagation();
-    const updated = new Set(savedJobs);
-    updated.has(jobId) ? updated.delete(jobId) : updated.add(jobId);
-    setSavedJobs(updated);
-  }, [savedJobs]);
+    await toggleSaveJob(jobId);
+  }, [toggleSaveJob]);
 
   const handleApplyToJob = useCallback((job) => {
-    setAppliedJobs(prev => new Set([...prev, job.id]));
-    if (job.jobUrl) {
-      window.open(job.jobUrl, '_blank', 'noopener,noreferrer');
+    if (!isAuthenticated) {
+      alert('Please log in to apply to jobs');
+      return;
     }
-  }, []);
+    
+    setSelectedJobForApplication(job);
+    setShowApplicationModal(true);
+  }, [isAuthenticated]);
+
+  const handleApplicationSubmit = useCallback(async (jobId, applicationData) => {
+    try {
+      await applyToJob(jobId, applicationData);
+      setShowApplicationModal(false);
+      setSelectedJobForApplication(null);
+      alert('Application submitted successfully!');
+    } catch (error) {
+      alert('Failed to submit application. Please try again.');
+    }
+  }, [applyToJob]);
 
   const clearAllFilters = useCallback(() => {
     setFilters({
@@ -545,22 +845,35 @@ const FindJobs = () => {
 
   // Effects
   useEffect(() => {
-    fetchJobs();
-  }, [fetchJobs]);
+    const initialFetch = async () => {
+      await fetchJobs();
+      if (isAuthenticated) {
+        await fetchSavedJobs();
+        await fetchAppliedJobs();
+      }
+    };
+    
+    if (!authLoading) {
+      initialFetch();
+    }
+  }, [fetchJobs, fetchSavedJobs, fetchAppliedJobs, isAuthenticated, authLoading]);
 
   useEffect(() => {
-    if (filteredAndSortedJobs.length > 0 && !selectedJob) {
-      setSelectedJob(filteredAndSortedJobs[0]);
+    if (jobs.length > 0 && !selectedJob) {
+      setSelectedJob(jobs[0]);
     }
-  }, [filteredAndSortedJobs, selectedJob]);
+  }, [jobs, selectedJob]);
 
   // Auto-search when debounced values change
   useEffect(() => {
+    if (debouncedSearchQuery !== searchQuery || debouncedLocationQuery !== locationQuery) {
+      return; // Don't search while user is still typing
+    }
     handleSearch();
   }, [debouncedSearchQuery, debouncedLocationQuery]);
 
   // Loading State
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: colors.background }}>
         <div className="text-center">
@@ -572,7 +885,7 @@ const FindJobs = () => {
             Finding amazing opportunities for you...
           </p>
           <p className="text-sm mt-2" style={{ color: colors.gray600 }}>
-            Loading job listings from our database
+            {authLoading ? 'Verifying authentication...' : 'Loading job listings from database'}
           </p>
         </div>
       </div>
@@ -591,7 +904,7 @@ const FindJobs = () => {
           <p className="mb-6" style={{ color: colors.gray600 }}>{error}</p>
           <div className="flex gap-3 justify-center">
             <button
-              onClick={fetchJobs}
+              onClick={() => fetchJobs()}
               className="flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-colors"
               style={{ 
                 backgroundColor: colors.primary,
@@ -638,11 +951,16 @@ const FindJobs = () => {
               Find Your Dream Job
             </h1>
             <p className="text-lg opacity-90">
-              Discover {jobs.length.toLocaleString()} opportunities from top companies
+              Discover {totalJobs.toLocaleString()} opportunities from top companies
             </p>
             {lastFetch && (
               <p className="text-sm opacity-75 mt-2">
                 Last updated: {lastFetch.toLocaleTimeString()}
+              </p>
+            )}
+            {isAuthenticated && (
+              <p className="text-sm opacity-90 mt-2">
+                Welcome back, {user?.name || user?.email}!
               </p>
             )}
           </div>
@@ -887,10 +1205,10 @@ const FindJobs = () => {
               {/* Results Count and Clear Filters */}
               <div className="flex items-center gap-4">
                 <div className="text-sm font-medium" style={{ color: colors.text }}>
-                  {filteredAndSortedJobs.length.toLocaleString()} jobs found
+                  {totalJobs.toLocaleString()} jobs found
                   {activeFilters.length > 0 && (
                     <span style={{ color: colors.gray600 }}>
-                      {" "}of {jobs.length.toLocaleString()} total
+                      {" "}with filters applied
                     </span>
                   )}
                 </div>
@@ -1026,9 +1344,9 @@ const FindJobs = () => {
               {searchQuery || locationQuery || activeFilters.length > 0 ? 'Search Results' : 'Recommended Jobs'}
             </h2>
             <p className="mt-1" style={{ color: colors.gray600 }}>
-              {filteredAndSortedJobs.length > 0 ? (
+              {jobs.length > 0 ? (
                 <>
-                  Showing {((currentPage - 1) * JOB_CONFIG.jobsPerPage) + 1}-{Math.min(currentPage * JOB_CONFIG.jobsPerPage, filteredAndSortedJobs.length)} of {filteredAndSortedJobs.length.toLocaleString()} jobs
+                  Showing {((currentPage - 1) * JOB_CONFIG.jobsPerPage) + 1}-{Math.min(currentPage * JOB_CONFIG.jobsPerPage, jobs.length)} of {totalJobs.toLocaleString()} jobs
                 </>
               ) : (
                 'No jobs match your criteria'
@@ -1039,7 +1357,7 @@ const FindJobs = () => {
           {/* Quick Action Buttons */}
           <div className="flex items-center gap-2">
             <button
-              onClick={fetchJobs}
+              onClick={() => fetchJobs()}
               className="flex items-center gap-2 px-4 py-2 border rounded-lg hover:bg-gray-50 transition-colors"
               style={{
                 borderColor: colors.gray300,
@@ -1069,9 +1387,9 @@ const FindJobs = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Jobs List */}
           <div className="lg:col-span-1 space-y-4">
-            {paginatedJobs.length > 0 ? (
+            {jobs.length > 0 ? (
               <>
-                {paginatedJobs.map((job, index) => (
+                {jobs.map((job) => (
                   <div
                     key={job.id}
                     className={`rounded-lg p-4 border cursor-pointer transition-all duration-200 hover:shadow-md relative ${
@@ -1142,7 +1460,7 @@ const FindJobs = () => {
                       </div>
                       
                       <button
-                        onClick={(e) => toggleSaveJob(job.id, e)}
+                        onClick={(e) => handleSaveJob(job.id, e)}
                         className="p-2 rounded-full transition-colors ml-2 flex-shrink-0"
                         style={{ 
                           backgroundColor: savedJobs.has(job.id) ? `${colors.primary}20` : 'transparent'
@@ -1232,12 +1550,12 @@ const FindJobs = () => {
                     borderColor: colors.gray200
                   }}>
                     <div className="text-sm" style={{ color: colors.gray600 }}>
-                      Page {currentPage} of {totalPages} ({filteredAndSortedJobs.length} total jobs)
+                      Page {currentPage} of {totalPages} ({totalJobs} total jobs)
                     </div>
                     
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => setCurrentPage(1)}
+                        onClick={() => handlePageChange(1)}
                         disabled={currentPage === 1}
                         className="px-3 py-2 rounded border disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         style={{
@@ -1250,7 +1568,7 @@ const FindJobs = () => {
                       </button>
                       
                       <button
-                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                        onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
                         disabled={currentPage === 1}
                         className="px-3 py-2 rounded border disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         style={{
@@ -1267,7 +1585,7 @@ const FindJobs = () => {
                       </span>
                       
                       <button
-                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                        onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
                         disabled={currentPage === totalPages}
                         className="px-3 py-2 rounded border disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         style={{
@@ -1280,7 +1598,7 @@ const FindJobs = () => {
                       </button>
                       
                       <button
-                        onClick={() => setCurrentPage(totalPages)}
+                        onClick={() => handlePageChange(totalPages)}
                         disabled={currentPage === totalPages}
                         className="px-3 py-2 rounded border disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         style={{
@@ -1321,7 +1639,7 @@ const FindJobs = () => {
                     </button>
                   )}
                   <button
-                    onClick={fetchJobs}
+                    onClick={() => fetchJobs()}
                     className="px-6 py-3 border rounded-lg font-medium transition-colors"
                     style={{
                       borderColor: colors.gray300,
@@ -1413,7 +1731,7 @@ const FindJobs = () => {
                     {/* Action Buttons */}
                     <div className="flex gap-2 ml-4">
                       <button
-                        onClick={(e) => toggleSaveJob(selectedJob.id, e)}
+                        onClick={(e) => handleSaveJob(selectedJob.id, e)}
                         className="p-3 rounded-full border transition-colors"
                         style={{
                           backgroundColor: savedJobs.has(selectedJob.id) ? `${colors.primary}10` : 'transparent',
@@ -1619,7 +1937,7 @@ const FindJobs = () => {
         <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatsCard
             icon={Briefcase}
-            value={filteredAndSortedJobs.length.toLocaleString()}
+            value={totalJobs.toLocaleString()}
             label="Available Jobs"
             color="primary"
           />
@@ -1789,6 +2107,17 @@ const FindJobs = () => {
           </div>
         </div>
       </div>
+
+      {/* Application Modal */}
+      <ApplicationModal
+        job={selectedJobForApplication}
+        isOpen={showApplicationModal}
+        onClose={() => {
+          setShowApplicationModal(false);
+          setSelectedJobForApplication(null);
+        }}
+        onSubmit={handleApplicationSubmit}
+      />
     </div>
   );
 };
