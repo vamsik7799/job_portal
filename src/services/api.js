@@ -1,11 +1,20 @@
-// src/services/api.js
-import { useState, useEffect } from 'react';
+// src/services/api.js  
+import { useState, useEffect, useCallback } from 'react';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
 
-// Get auth token from localStorage
+// ================================================================
+// TOKEN MANAGEMENT - Enhanced for dual auth system
+// ================================================================
+
+// Get auth token from localStorage (job seekers)
 const getAuthToken = () => {
   return localStorage.getItem('authToken');
+};
+
+// Get employer token from localStorage (employers)
+const getEmployerToken = () => {
+  return localStorage.getItem('employerToken');
 };
 
 // Set auth token in localStorage
@@ -13,26 +22,36 @@ const setAuthToken = (token) => {
   localStorage.setItem('authToken', token);
 };
 
+// Set employer token in localStorage
+const setEmployerToken = (token) => {
+  localStorage.setItem('employerToken', token);
+};
+
 // Remove auth token from localStorage
 const removeAuthToken = () => {
   localStorage.removeItem('authToken');
 };
 
-// Create headers with auth token
-const getAuthHeaders = () => {
-  const token = getAuthToken();
+// Remove employer token from localStorage
+const removeEmployerToken = () => {
+  localStorage.removeItem('employerToken');
+};
+
+// Create headers with appropriate auth token
+const getAuthHeaders = (isEmployer = false) => {
+  const token = isEmployer ? getEmployerToken() : getAuthToken();
   return {
     'Content-Type': 'application/json',
     ...(token && { Authorization: `Bearer ${token}` })
   };
 };
 
-// Generic API call function
-const apiCall = async (endpoint, options = {}) => {
+// Generic API call function - Enhanced
+const apiCall = async (endpoint, options = {}, isEmployer = false) => {
   const url = `${API_BASE_URL}${endpoint}`;
   
   const config = {
-    headers: getAuthHeaders(),
+    headers: getAuthHeaders(isEmployer),
     ...options
   };
 
@@ -52,11 +71,11 @@ const apiCall = async (endpoint, options = {}) => {
 };
 
 // ================================================================
-// AUTH API CALLS
+// AUTH API CALLS - Enhanced with employer auth
 // ================================================================
 
 export const authAPI = {
-  // Register new user
+  // Register new user (job seeker)
   register: async (userData) => {
     const response = await apiCall('/auth/register', {
       method: 'POST',
@@ -70,7 +89,7 @@ export const authAPI = {
     return response;
   },
 
-  // Login user
+  // Login user (job seeker)
   login: async (credentials) => {
     const response = await apiCall('/auth/login', {
       method: 'POST',
@@ -84,12 +103,12 @@ export const authAPI = {
     return response;
   },
 
-  // Get current user profile
+  // Get current user profile (job seeker)
   getProfile: async () => {
     return await apiCall('/auth/me');
   },
 
-  // Logout user
+  // Logout user (job seeker)
   logout: async () => {
     try {
       await apiCall('/auth/logout', { method: 'POST' });
@@ -130,7 +149,176 @@ export const authAPI = {
 };
 
 // ================================================================
-// JOBS API CALLS
+// EMPLOYER API CALLS - NEW SECTION
+// ================================================================
+
+export const employerAPI = {
+  // Register new employer
+  register: async (employerData) => {
+    const response = await apiCall('/employer/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(employerData)
+    }, true);
+    
+    if (response.success && response.token) {
+      setEmployerToken(response.token);
+    }
+    
+    return response;
+  },
+
+  // Login employer
+  login: async (credentials) => {
+    const response = await apiCall('/employer/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(credentials)
+    }, true);
+    
+    if (response.success && response.token) {
+      setEmployerToken(response.token);
+    }
+    
+    return response;
+  },
+
+  // Get employer profile
+  getProfile: async () => {
+    return await apiCall('/employer/profile', {}, true);
+  },
+
+  // Update employer profile
+  updateProfile: async (profileData) => {
+    return await apiCall('/employer/profile', {
+      method: 'PUT',
+      body: JSON.stringify(profileData)
+    }, true);
+  },
+
+  // Verify domain
+  verifyDomain: async (domain) => {
+    return await apiCall('/employer/verify-domain', {
+      method: 'POST',
+      body: JSON.stringify({ domain })
+    }, true);
+  },
+
+  // Logout employer
+  logout: async () => {
+    try {
+      await apiCall('/employer/auth/logout', { method: 'POST' }, true);
+    } catch (error) {
+      console.log('Employer logout error:', error);
+    } finally {
+      removeEmployerToken();
+    }
+  },
+
+  // ===== JOB MANAGEMENT =====
+  
+  // Get employer's jobs
+  getJobs: async (filters = {}) => {
+    const queryParams = new URLSearchParams(filters);
+    return await apiCall(`/employer/jobs?${queryParams}`, {}, true);
+  },
+
+  // Create new job
+  createJob: async (jobData) => {
+    return await apiCall('/employer/jobs', {
+      method: 'POST',
+      body: JSON.stringify(jobData)
+    }, true);
+  },
+
+  // Update job
+  updateJob: async (jobId, jobData) => {
+    return await apiCall(`/employer/jobs/${jobId}`, {
+      method: 'PUT',
+      body: JSON.stringify(jobData)
+    }, true);
+  },
+
+  // Delete job
+  deleteJob: async (jobId) => {
+    return await apiCall(`/employer/jobs/${jobId}`, {
+      method: 'DELETE'
+    }, true);
+  },
+
+  // Bulk update jobs
+  bulkUpdateJobs: async (jobIds, updates) => {
+    return await apiCall('/employer/jobs/bulk-update', {
+      method: 'PUT',
+      body: JSON.stringify({ jobIds, updates })
+    }, true);
+  },
+
+  // ===== APPLICATION MANAGEMENT =====
+  
+  // Get applications for employer
+  getApplications: async (filters = {}) => {
+    const queryParams = new URLSearchParams(filters);
+    return await apiCall(`/employer/applications?${queryParams}`, {}, true);
+  },
+
+  // Update application status
+  updateApplicationStatus: async (applicationId, status) => {
+    return await apiCall(`/employer/applications/${applicationId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status })
+    }, true);
+  },
+
+  // Bulk update applications
+  bulkUpdateApplications: async (applicationIds, status) => {
+    return await apiCall('/employer/applications/bulk-update', {
+      method: 'PUT',
+      body: JSON.stringify({ applicationIds, status })
+    }, true);
+  },
+
+  // ===== ANALYTICS =====
+  
+  // Get dashboard stats
+  getDashboardStats: async () => {
+    return await apiCall('/employer/analytics/dashboard', {}, true);
+  },
+
+  // Get company analytics
+  getCompanyAnalytics: async (timeframe = '30d') => {
+    return await apiCall(`/employer/analytics/company?timeframe=${timeframe}`, {}, true);
+  },
+
+  // Get job analytics
+  getJobAnalytics: async (jobId) => {
+    return await apiCall(`/employer/analytics/jobs/${jobId}`, {}, true);
+  },
+
+  // ===== AI TOOLS =====
+  
+  // Generate job description
+  generateJobDescription: async (jobTitle, requirements) => {
+    return await apiCall('/employer/ai/generate-description', {
+      method: 'POST',
+      body: JSON.stringify({ jobTitle, requirements })
+    }, true);
+  },
+
+  // Calculate SEO score
+  calculateSEOScore: async (jobData) => {
+    return await apiCall('/employer/ai/seo/score', {
+      method: 'POST',
+      body: JSON.stringify(jobData)
+    }, true);
+  },
+
+  // Get job templates
+  getJobTemplates: async () => {
+    return await apiCall('/employer/ai/templates', {}, true);
+  }
+};
+
+// ================================================================
+// JOBS API CALLS - Keep your existing implementation
 // ================================================================
 
 export const jobsAPI = {
@@ -178,7 +366,7 @@ export const jobsAPI = {
 };
 
 // ================================================================
-// APPLICATIONS API CALLS
+// APPLICATIONS API CALLS - Keep your existing implementation
 // ================================================================
 
 export const applicationsAPI = {
@@ -236,13 +424,18 @@ export const applicationsAPI = {
 };
 
 // ================================================================
-// UTILITY FUNCTIONS
+// UTILITY FUNCTIONS - Enhanced
 // ================================================================
 
 export const apiUtils = {
-  // Check if user is authenticated
+  // Check if user is authenticated (job seeker)
   isAuthenticated: () => {
     return !!getAuthToken();
+  },
+
+  // Check if employer is authenticated
+  isEmployerAuthenticated: () => {
+    return !!getEmployerToken();
   },
 
   // Get current user from token (basic decode)
@@ -251,11 +444,24 @@ export const apiUtils = {
     if (!token) return null;
 
     try {
-      // Basic token decode (you might want to use jwt-decode library)
       const payload = JSON.parse(atob(token.split('.')[1]));
       return payload;
     } catch (error) {
       console.error('Error decoding token:', error);
+      return null;
+    }
+  },
+
+  // Get current employer from token
+  getCurrentEmployer: () => {
+    const token = getEmployerToken();
+    if (!token) return null;
+
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload;
+    } catch (error) {
+      console.error('Error decoding employer token:', error);
       return null;
     }
   },
@@ -265,14 +471,30 @@ export const apiUtils = {
     removeAuthToken();
   },
 
+  // Clear employer auth data
+  clearEmployerAuth: () => {
+    removeEmployerToken();
+  },
+
+  // Clear all authentication data
+  clearAllAuth: () => {
+    removeAuthToken();
+    removeEmployerToken();
+  },
+
   // Handle API errors
-  handleApiError: (error) => {
+  handleApiError: (error, isEmployer = false) => {
     console.error('API Error:', error);
     
     // Handle specific error cases
     if (error.message.includes('401') || error.message.includes('Unauthorized')) {
-      removeAuthToken();
-      window.location.href = '/login';
+      if (isEmployer) {
+        removeEmployerToken();
+        window.location.href = '/login'; // Or employer login page
+      } else {
+        removeAuthToken();
+        window.location.href = '/login';
+      }
     }
     
     return error.message || 'An error occurred';
@@ -283,13 +505,17 @@ export const apiUtils = {
 export {
   getAuthToken,
   setAuthToken,
-  removeAuthToken
+  removeAuthToken,
+  getEmployerToken,
+  setEmployerToken,
+  removeEmployerToken
 };
 
 // ================================================================
-// React Hook for API calls
+// React Hooks - FIXED VERSION
 // ================================================================
 
+// Enhanced useAuth hook for job seekers
 export const useAuth = () => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -317,7 +543,7 @@ export const useAuth = () => {
     checkAuth();
   }, []);
 
-  const login = async (credentials) => {
+  const login = useCallback(async (credentials) => {
     try {
       setLoading(true);
       setError(null);
@@ -334,9 +560,9 @@ export const useAuth = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const register = async (userData) => {
+  const register = useCallback(async (userData) => {
     try {
       setLoading(true);
       setError(null);
@@ -353,16 +579,16 @@ export const useAuth = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await authAPI.logout();
       setUser(null);
     } catch (err) {
       console.error('Logout error:', err);
     }
-  };
+  }, []);
 
   return {
     user,
@@ -375,13 +601,119 @@ export const useAuth = () => {
   };
 };
 
-// Hook for job operations
+// FIXED: useEmployerAuth hook
+export const useEmployerAuth = () => {
+  const [employer, setEmployer] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        if (apiUtils.isEmployerAuthenticated()) {
+          const response = await employerAPI.getProfile();
+          if (response.success) {
+            setEmployer(response.employer);
+          } else {
+            apiUtils.clearEmployerAuth();
+          }
+        }
+      } catch (err) {
+        console.error('Employer auth check failed:', err);
+        apiUtils.clearEmployerAuth();
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkAuth();
+  }, []);
+
+  const login = useCallback(async (credentials) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await employerAPI.login(credentials);
+      if (response.success) {
+        setEmployer(response.employer);
+        return response;
+      } else {
+        throw new Error(response.message);
+      }
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const register = useCallback(async (employerData) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await employerAPI.register(employerData);
+      if (response.success) {
+        setEmployer(response.employer);
+        return response;
+      } else {
+        throw new Error(response.message);
+      }
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await employerAPI.logout();
+      setEmployer(null);
+    } catch (err) {
+      console.error('Employer logout error:', err);
+    }
+  }, []);
+
+  const updateProfile = useCallback(async (profileData) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await employerAPI.updateProfile(profileData);
+      if (response.success) {
+        setEmployer(response.employer);
+        return response;
+      } else {
+        throw new Error(response.message);
+      }
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return {
+    employer,
+    loading,
+    error,
+    login,
+    register,
+    logout,
+    updateProfile,
+    isAuthenticated: !!employer
+  };
+};
+
+// Enhanced useJobs hook
 export const useJobs = () => {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const fetchJobs = async (params = {}) => {
+  const fetchJobs = useCallback(async (params = {}) => {
     try {
       setLoading(true);
       setError(null);
@@ -398,9 +730,9 @@ export const useJobs = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const createJob = async (jobData) => {
+  const createJob = useCallback(async (jobData) => {
     try {
       setLoading(true);
       setError(null);
@@ -417,7 +749,7 @@ export const useJobs = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [fetchJobs]);
 
   return {
     jobs,
@@ -428,9 +760,140 @@ export const useJobs = () => {
   };
 };
 
+// FIXED: useEmployerJobs hook with useCallback
+export const useEmployerJobs = () => {
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const fetchJobs = useCallback(async (filters = {}) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await employerAPI.getJobs(filters);
+      if (response.success) {
+        setJobs(response.jobs || []);
+        return response;
+      } else {
+        throw new Error(response.message);
+      }
+    } catch (err) {
+      setError(err.message);
+      console.error('Error fetching employer jobs:', err);
+      // Fallback to empty array on error
+      setJobs([]);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const createJob = useCallback(async (jobData) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await employerAPI.createJob(jobData);
+      if (response.success) {
+        await fetchJobs(); // Refresh jobs list
+        return response;
+      } else {
+        throw new Error(response.message);
+      }
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchJobs]);
+
+  const updateJob = useCallback(async (jobId, jobData) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await employerAPI.updateJob(jobId, jobData);
+      if (response.success) {
+        await fetchJobs(); // Refresh jobs list
+        return response;
+      } else {
+        throw new Error(response.message);
+      }
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchJobs]);
+
+  const deleteJob = useCallback(async (jobId) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await employerAPI.deleteJob(jobId);
+      if (response.success) {
+        await fetchJobs(); // Refresh jobs list
+        return response;
+      } else {
+        throw new Error(response.message);
+      }
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchJobs]);
+
+  return {
+    jobs,
+    loading,
+    error,
+    fetchJobs,
+    createJob,
+    updateJob,
+    deleteJob
+  };
+};
+
+// FIXED: useEmployerDashboard hook with useCallback
+export const useEmployerDashboard = () => {
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const fetchDashboardStats = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await employerAPI.getDashboardStats();
+      if (response.success) {
+        setStats(response);
+        return response;
+      } else {
+        throw new Error(response.message);
+      }
+    } catch (err) {
+      setError(err.message);
+      console.error('Error fetching dashboard stats:', err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return {
+    stats,
+    loading,
+    error,
+    fetchDashboardStats
+  };
+};
+
 // Export default
 export default {
   authAPI,
+  employerAPI,
   jobsAPI,
   applicationsAPI,
   apiUtils

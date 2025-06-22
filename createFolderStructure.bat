@@ -1,0 +1,1 @@
+python FolderStructure.py "C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal" --exclude node_modules .git

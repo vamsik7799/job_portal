@@ -1,6 +1,7 @@
-// src/pages/Signup.js
+// src/pages/Signup.js - Updated to Match Your Existing Schema (No Phone)
 import React, { useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 //import { motion } from 'framer-motion';
 import { useTheme,ThemeProvider } from '../components/common/ColorPalette';
@@ -20,7 +21,7 @@ import {
   MapPin
 } from 'lucide-react';
 
-// Step Components - Moved outside to prevent re-creation
+// Step Components - Updated to match your schema
 const PersonalInfoStep = ({ 
   colors, 
   userType, 
@@ -152,7 +153,7 @@ const PersonalInfoStep = ({
           value={formData.email || ''}
           onChange={handleInputChange}
           className={getInputWithIconClassName(errors.email)}
-          placeholder="john.doe@example.com"
+          placeholder={userType === 'employer' ? 'employer@company.com' : 'john.doe@example.com'}
           aria-describedby={errors.email ? 'email-error' : undefined}
           aria-invalid={errors.email ? 'true' : 'false'}
         />
@@ -162,26 +163,6 @@ const PersonalInfoStep = ({
           <AlertCircle className="h-4 w-4 mr-1" />
           {errors.email}
         </p>
-      )}
-    </div>
-    
-    <div>
-      <label htmlFor="phone" className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
-        Phone Number *
-      </label>
-      <input
-        id="phone"
-        name="phone"
-        type="tel"
-        value={formData.phone || ''}
-        onChange={handleInputChange}
-        className={getInputClassName(errors.phone)}
-        placeholder="+1 (555) 123-4567"
-        aria-describedby={errors.phone ? 'phone-error' : undefined}
-        aria-invalid={errors.phone ? 'true' : 'false'}
-      />
-      {errors.phone && (
-        <p id="phone-error" className="mt-1 text-sm text-red-600">{errors.phone}</p>
       )}
     </div>
     
@@ -465,7 +446,7 @@ const ProfessionalInfoStep = ({
 
     <div>
       <label htmlFor="location" className="block text-sm font-medium mb-2" style={{ color: colors.gray700 }}>
-        Location
+        Location (Optional)
       </label>
       <div className="relative">
         <MapPin className="absolute left-3 top-3.5 h-5 w-5" style={{ color: colors.gray400 }} />
@@ -623,21 +604,23 @@ const FinalStep = ({
 
 const Signup = () => {
   const { colors } = useTheme();
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [userType, setUserType] = useState('jobseeker');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [ssoLoading, setSsoLoading] = useState(null);
   const [successMessage, setSuccessMessage] = useState('');
+  
+  // UPDATED: Removed phone field to match your schema
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
     email: '',
-    phone: '',
     password: '',
     confirmPassword: '',
     companyName: '',
-    organization: '', // New field for employers
+    organization: '',
     jobTitle: '',
     experience: '',
     skills: '',
@@ -649,8 +632,17 @@ const Signup = () => {
   const [isLoading, setIsLoading] = useState(false);
 
   // Navigation functions
-  const navigateToLogin = () => { window.location.href = '/login'; };
-  const navigateToDashboard = () => { window.location.href = '/dashboard'; };
+  const navigateToLogin = () => { navigate('/login'); };
+  
+  const navigateToDashboard = () => { 
+    console.log('Navigating to dashboard for userType:', userType);
+    
+    if (userType === 'employer') {
+      navigate('/employers');
+    } else {
+      navigate('/jobseeker');
+    }
+  };
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -669,6 +661,7 @@ const Signup = () => {
     }
   };
 
+  // UPDATED: Removed phone validation to match your schema
   const validateStep = (step) => {
     const newErrors = {};
     
@@ -680,11 +673,7 @@ const Signup = () => {
       } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
         newErrors.email = 'Invalid email format';
       }
-      if (!formData.phone.trim()) {
-        newErrors.phone = 'Phone number is required';
-      } else if (!/^[\+]?[1-9][\d]{0,15}$/.test(formData.phone.replace(/\s|-|\(|\)/g, ''))) {
-        newErrors.phone = 'Invalid phone number format';
-      }
+      // Removed phone validation
     }
     
     if (step === 2) {
@@ -747,27 +736,38 @@ const Signup = () => {
       
       if (data.success) {
         localStorage.setItem('authToken', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
+        
+        const userWithType = {
+          ...data.user,
+          userType: userType
+        };
+        console.log('Storing user with userType:', userWithType);
+        localStorage.setItem('user', JSON.stringify(userWithType));
+        
         setSuccessMessage('Registration successful! Redirecting to dashboard...');
-        setTimeout(() => window.location.href = '/signup', 1500);
+        setTimeout(() => navigateToDashboard(), 1500);
       } else {
         setErrors({ submit: data.message || 'Registration failed' });
       }
     } catch (error) {
-      // Demo fallback - remove in production
+      console.error('Registration error:', error);
+      
+      // Demo fallback
       if (formData.email && formData.password) {
         const demoUser = {
           id: Date.now(),
           email: formData.email,
           name: `${formData.firstName} ${formData.lastName}`,
           role: userType,
+          userType: userType,
           provider: 'email'
         };
         
+        console.log('Demo mode - storing user:', demoUser);
         localStorage.setItem('authToken', `demo-token-${Date.now()}`);
         localStorage.setItem('user', JSON.stringify(demoUser));
         setSuccessMessage('Registration successful! (Demo mode) Redirecting...');
-        setTimeout(() => window.location.href = '/signup', 5000);
+        setTimeout(() => navigateToDashboard(), 1500);
       } else {
         setErrors({ submit: 'Registration failed. Please check your details or start the backend server.' });
       }
@@ -776,8 +776,7 @@ const Signup = () => {
     }
   };
   
-  
-  // Google SSO Integration (matching your login pattern)
+  // Google SSO Integration
   const googleSignup = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
       setSsoLoading('google');
@@ -790,7 +789,6 @@ const Signup = () => {
         
         const profile = res.data;
         
-        // Auto-fill form data from Google profile
         setFormData(prev => ({
           ...prev,
           email: profile.email,
@@ -798,7 +796,6 @@ const Signup = () => {
           lastName: profile.family_name || '',
         }));
         
-        // Try to register via backend
         try {
           const response = await fetch('http://localhost:3001/api/auth/google-register', {
             method: 'POST',
@@ -813,35 +810,40 @@ const Signup = () => {
           const data = await response.json();
           
           if (data.success) {
+            const userWithType = {
+              ...data.user,
+              userType: userType
+            };
+            
             localStorage.setItem('authToken', data.token || tokenResponse.access_token);
-            localStorage.setItem('user', JSON.stringify(data.user));
+            localStorage.setItem('user', JSON.stringify(userWithType));
             setSuccessMessage('Google registration successful! Redirecting...');
-            setTimeout(() => window.location.href = '/dashboard', 1500);
+            setTimeout(() => navigateToDashboard(), 1500);
           } else {
-            // Move to step 2 with pre-filled data
             setCurrentStep(2);
             setSuccessMessage('Google account connected! Please complete your registration.');
           }
         } catch {
-          // Demo fallback
           localStorage.setItem('authToken', tokenResponse.access_token);
           localStorage.setItem('user', JSON.stringify({
             email: profile.email,
             name: profile.name,
             picture: profile.picture,
             provider: 'google',
-            role: userType
+            userType: userType
           }));
           setSuccessMessage('Google registration successful! (Demo mode) Redirecting...');
-          setTimeout(() => window.location.href = '/dashboard', 1500);
+          setTimeout(() => navigateToDashboard(), 1500);
         }
       } catch (err) {
+        console.error('Google signup error:', err);
         setErrors({ submit: 'Failed to fetch Google user info' });
       } finally {
         setSsoLoading(null);
       }
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Google signup error:', error);
       setErrors({ submit: 'Google registration failed. Please try again.' });
       setSsoLoading(null);
     },
@@ -854,13 +856,11 @@ const Signup = () => {
     try {
       if (provider === 'google') {
         googleSignup();
-        return; // Google login will handle the loading state
+        return;
       } else if (provider === 'github') {
-        // GitHub SSO implementation - placeholder
         console.log('GitHub SSO not implemented yet');
         setErrors({ submit: 'GitHub registration coming soon!' });
       } else if (provider === 'linkedin') {
-        // LinkedIn SSO implementation - placeholder  
         console.log('LinkedIn SSO not implemented yet');
         setErrors({ submit: 'LinkedIn registration coming soon!' });
       }
@@ -909,8 +909,6 @@ const Signup = () => {
       hasError ? 'border-red-500' : 'border-gray-300'
     }`;
   };
-
-
 
   // Render current step content
   const renderStepContent = () => {

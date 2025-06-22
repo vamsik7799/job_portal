@@ -1,7 +1,6 @@
 Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 ├── .env
 ├── FolderStructure.py
-├── FolderStructure.py.bak
 ├── README.md
 ├── backend
 │   ├── .env
@@ -31,8 +30,13 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   ├── users.json.bak
 │   │   └── users_sessions.json.bak
 │   ├── middleware
-│   │   └── auth.js
+│   │   ├── auth.js
+│   │   └── employerAuth.js
 │   ├── models
+│   │   ├── Application.js
+│   │   ├── CompanyProfile.js
+│   │   ├── Employer.js
+│   │   ├── EmployerProfile.js
 │   │   ├── Job.js
 │   │   ├── JobApplication.js
 │   │   ├── SavedJob.js
@@ -43,14 +47,26 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   ├── routes
 │   │   ├── applications.js
 │   │   ├── auth.js
+│   │   ├── employer
+│   │   │   ├── ai.js
+│   │   │   ├── analytics.js
+│   │   │   ├── applications.js
+│   │   │   ├── auth.js
+│   │   │   ├── jobs.js
+│   │   │   └── profile.js
 │   │   └── jobs.js
 │   ├── server.js
 │   ├── services
+│   │   ├── aiService.js
 │   │   ├── googleAuth.js
 │   │   └── linkedinAuth.js
 │   ├── test-connection.js
 │   └── utils
 │       └── jwt.js
+├── createFolderStructure.bat
+├── createFolderStructure.bat.bak
+├── folder_structure.txt
+├── folder_structure.txt.bak
 ├── package-lock.json
 ├── package.json
 ├── public
@@ -82,12 +98,14 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
     │   ├── FindJobs.js
     │   ├── Home.js
     │   ├── Home.js.bak
+    │   ├── JobList.js
     │   ├── JobSeekerDashboard.js
     │   ├── Login.js
     │   ├── MyApplications.js
     │   ├── PostJob.js
     │   ├── Signup.js
     │   ├── SignupSuccess.js
+    │   ├── ViewApplicants.js
     │   └── WebsiteHome.js
     ├── reportWebVitals.js
     ├── services

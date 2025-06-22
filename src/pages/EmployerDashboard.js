@@ -1,11 +1,13 @@
-//backend/src/pages/EmployerDashboard.js
+//src/pages/EmployerDashboard.js - FIXED VERSION
 
-
-import React, { useState, useEffect, createContext, useContext } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion'; 
-import { useTheme,ThemeProvider} from '../components/common/ColorPalette';
+import { useTheme, ThemeProvider } from '../components/common/ColorPalette';
 import { useNavigate } from 'react-router-dom';
 import CompanyProfile from './CompanyProfile';
+
+// Import the enhanced API hooks
+import { useEmployerAuth, useEmployerJobs, useEmployerDashboard, employerAPI } from '../services/api';
 
 import { 
   BarChart3, 
@@ -36,7 +38,8 @@ import {
   AlertCircle,
   Loader
 } from 'lucide-react';
-// Themed Button Component
+
+// Themed Button Component (keep existing)
 const ThemedButton = ({ 
   children, 
   variant = 'primary', 
@@ -129,126 +132,96 @@ const ThemedButton = ({
 
 const EmployerDashboard = () => {
   const { colors } = useTheme();
+  const navigate = useNavigate();
   const [activeView, setActiveView] = useState('overview');
-  const [jobs, setJobs] = useState([]);
-  const [stats, setStats] = useState({
-    totalJobs: 0,
-    totalApplications: 0,
-    activeJobs: 0,
-    responseRate: 0
-  });
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [error, setError] = useState(null);
 
-  // Mock data for demonstration
+  // Use the new API hooks
+  const { employer, loading: authLoading, isAuthenticated, logout } = useEmployerAuth();
+  const { jobs, loading: jobsLoading, fetchJobs, deleteJob, updateJob } = useEmployerJobs();
+  const { stats, loading: statsLoading, fetchDashboardStats } = useEmployerDashboard();
+
+  // Combined loading state
+  const loading = authLoading || jobsLoading || statsLoading;
+
+  // Redirect if not authenticated
   useEffect(() => {
-    // Simulate loading user data
-    setUser({
-      firstName: 'John',
-      companyName: 'TechCorp Inc.'
-    });
+    if (!authLoading && !isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+  }, [authLoading, isAuthenticated, navigate]);
 
-    // Simulate loading dashboard data
-    setTimeout(() => {
-      const mockJobs = [
-        {
-          job_id: 1,
-          title: 'Senior Frontend Developer',
-          company_name: 'TechCorp Inc.',
-          location: 'San Francisco, CA',
-          min_salary: 120000,
-          max_salary: 160000,
-          work_type: 'Full Time',
-          remote_allowed: true,
-          status: 'Active',
-          applications: 24,
-          views: 156,
-          posted_time: Date.now() - 86400000 * 5 // 5 days ago
-        },
-        {
-          job_id: 2,
-          title: 'UI/UX Designer',
-          company_name: 'TechCorp Inc.',
-          location: 'Remote',
-          min_salary: 90000,
-          max_salary: 120000,
-          work_type: 'Full Time',
-          remote_allowed: true,
-          status: 'Active',
-          applications: 18,
-          views: 98,
-          posted_time: Date.now() - 86400000 * 3 // 3 days ago
-        },
-        {
-          job_id: 3,
-          title: 'Backend Engineer',
-          company_name: 'TechCorp Inc.',
-          location: 'New York, NY',
-          min_salary: 110000,
-          max_salary: 140000,
-          work_type: 'Full Time',
-          remote_allowed: false,
-          status: 'Paused',
-          applications: 12,
-          views: 76,
-          posted_time: Date.now() - 86400000 * 7 // 7 days ago
-        }
-      ];
+  // FIXED: Fetch data on component mount - now with proper dependencies
+  useEffect(() => {
+    const loadDashboardData = async () => {
+      if (!isAuthenticated) return;
 
-      setJobs(mockJobs);
-      
-      const totalJobs = mockJobs.length;
-      const activeJobs = mockJobs.filter(job => job.status === 'Active').length;
-      const totalApplications = mockJobs.reduce((sum, job) => sum + job.applications, 0);
-      const totalViews = mockJobs.reduce((sum, job) => sum + job.views, 0);
-      const responseRate = Math.round((totalApplications / totalViews) * 100);
+      try {
+        await Promise.all([
+          fetchDashboardStats(),
+          fetchJobs()
+        ]);
+      } catch (err) {
+        console.error('Failed to load dashboard data:', err);
+        setError('Failed to load dashboard data. Please try again.');
+      }
+    };
 
-      setStats({
-        totalJobs,
-        totalApplications,
-        activeJobs,
-        responseRate
-      });
+    if (isAuthenticated) {
+      loadDashboardData();
+    }
+  }, [isAuthenticated, fetchDashboardStats, fetchJobs]); // ✅ Now safe with useCallback
 
-      setLoading(false);
-    }, 1500);
-  }, []);
+  // Create dashboard stats from API data
+  const dashboardStats = {
+    totalJobs: jobs.length,
+    totalApplications: stats?.totalApplications || 0,
+    activeJobs: stats?.activeJobs || jobs.filter(job => job.status === 'active').length,
+    responseRate: stats?.applicationConversionRate || 0
+  };
+
+  // Create user object from employer data
+  const user = employer ? {
+    firstName: employer.companyName?.split(' ')[0] || 'Employer',
+    companyName: employer.companyName
+  } : null;
 
   // Filter jobs based on search and filters
   const filteredJobs = jobs.filter(job => {
     const matchesSearch = searchTerm === '' || 
       job.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       job.location?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      job.company_name?.toLowerCase().includes(searchTerm.toLowerCase());
+      employer?.companyName?.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesStatus = statusFilter === 'all' || 
       job.status?.toLowerCase() === statusFilter.toLowerCase();
 
     const matchesType = typeFilter === 'all' || 
-      job.work_type?.toLowerCase().replace(' ', '_') === typeFilter.toLowerCase();
+      job.type?.toLowerCase().replace(' ', '_') === typeFilter.toLowerCase() ||
+      job.type?.toLowerCase().replace('-', '_') === typeFilter.toLowerCase();
 
     return matchesSearch && matchesStatus && matchesType;
   });
 
-  // Handle job actions
+  // Handle job actions with real API calls
   const handleJobAction = async (jobId, action) => {
     try {
       let updateData = {};
       
       switch (action) {
         case 'pause':
-          updateData = { status: 'Paused' };
+          updateData = { status: 'paused' };
           break;
         case 'resume':
-          updateData = { status: 'Active' };
+          updateData = { status: 'active' };
           break;
         case 'delete':
           if (window.confirm('Are you sure you want to delete this job?')) {
-            setJobs(prev => prev.filter(job => job.job_id !== jobId));
+            await deleteJob(jobId);
             return;
           }
           return;
@@ -256,27 +229,29 @@ const EmployerDashboard = () => {
           return;
       }
 
-      // Update job status in the local state
-      setJobs(prev => prev.map(job => 
-        job.job_id === jobId ? { ...job, ...updateData } : job
-      ));
+      // Update job status via API
+      await updateJob(jobId, updateData);
 
     } catch (err) {
       console.error('Error updating job:', err);
-      alert('Failed to update job. Please try again.');
+      setError('Failed to update job. Please try again.');
+      
+      // Clear error after 5 seconds
+      setTimeout(() => setError(null), 5000);
     }
   };
 
+  // Utility functions (keep existing)
   const formatSalary = (job) => {
     if (job.salary_display) return job.salary_display;
-    if (job.min_salary && job.max_salary) {
-      return `$${parseInt(job.min_salary).toLocaleString()} - $${parseInt(job.max_salary).toLocaleString()}`;
+    if (job.salary?.min && job.salary?.max) {
+      return `$${parseInt(job.salary.min).toLocaleString()} - $${parseInt(job.salary.max).toLocaleString()}`;
     }
-    if (job.max_salary) {
-      return `Up to $${parseInt(job.max_salary).toLocaleString()}`;
+    if (job.salary?.max) {
+      return `Up to $${parseInt(job.salary.max).toLocaleString()}`;
     }
-    if (job.min_salary) {
-      return `$${parseInt(job.min_salary).toLocaleString()}+`;
+    if (job.salary?.min) {
+      return `$${parseInt(job.salary.min).toLocaleString()}+`;
     }
     return 'Competitive salary';
   };
@@ -285,7 +260,7 @@ const EmployerDashboard = () => {
     if (!timestamp) return 'Recently';
     
     const now = Date.now();
-    const posted = typeof timestamp === 'string' ? new Date(timestamp).getTime() : timestamp;
+    const posted = new Date(timestamp).getTime();
     const diffMs = now - posted;
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
     
@@ -296,6 +271,7 @@ const EmployerDashboard = () => {
     return `${Math.floor(diffDays / 30)} months ago`;
   };
 
+  // Components (keep existing StatCard and JobCard with minor updates)
   const StatCard = ({ title, value, icon: Icon, bgColor, change, subtitle }) => (
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
@@ -333,7 +309,7 @@ const EmployerDashboard = () => {
 
   const JobCard = ({ job }) => {
     const [showActions, setShowActions] = useState(false);
-    const applications = job.applications || 0;
+    const applications = job.applicationsCount || 0;
     const views = job.views || 0;
     const applicationRate = views > 0 ? Math.round((applications / views) * 100) : 0;
 
@@ -351,7 +327,7 @@ const EmployerDashboard = () => {
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
                 <h3 className="text-lg font-semibold" style={{ color: colors.text }}>{job.title}</h3>
-                {job.remote_allowed && (
+                {job.remote && (
                   <span 
                     className="px-2 py-1 rounded-full text-xs font-medium"
                     style={{ 
@@ -363,7 +339,7 @@ const EmployerDashboard = () => {
                   </span>
                 )}
               </div>
-              <p className="mb-3" style={{ color: colors.gray600 }}>{job.company_name}</p>
+              <p className="mb-3" style={{ color: colors.gray600 }}>{employer?.companyName}</p>
               
               <div className="flex items-center gap-4 text-sm" style={{ color: colors.gray500 }}>
                 <span className="flex items-center gap-1">
@@ -376,7 +352,7 @@ const EmployerDashboard = () => {
                 </span>
                 <span className="flex items-center gap-1">
                   <Clock className="h-4 w-4" />
-                  {job.work_type || 'Full Time'}
+                  {job.type || 'Full Time'}
                 </span>
               </div>
             </div>
@@ -385,14 +361,14 @@ const EmployerDashboard = () => {
               <span 
                 className={`px-3 py-1 rounded-full text-sm font-medium`}
                 style={{
-                  backgroundColor: job.status === 'Active' 
+                  backgroundColor: job.status === 'active' 
                     ? `${colors.success}20`
-                    : job.status === 'Paused'
+                    : job.status === 'paused'
                     ? `${colors.warning}20`
                     : `${colors.gray400}20`,
-                  color: job.status === 'Active' 
+                  color: job.status === 'active' 
                     ? colors.success
-                    : job.status === 'Paused'
+                    : job.status === 'paused'
                     ? colors.warning
                     : colors.gray600
                 }}
@@ -431,16 +407,16 @@ const EmployerDashboard = () => {
                           Duplicate
                         </button>
                         <button 
-                          onClick={() => handleJobAction(job.job_id, job.status === 'Active' ? 'pause' : 'resume')}
+                          onClick={() => handleJobAction(job._id, job.status === 'active' ? 'pause' : 'resume')}
                           className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 transition-colors"
                           style={{ color: colors.gray700 }}
                         >
-                          {job.status === 'Active' ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                          {job.status === 'Active' ? 'Pause' : 'Resume'}
+                          {job.status === 'active' ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                          {job.status === 'active' ? 'Pause' : 'Resume'}
                         </button>
                         <hr className="my-1" />
                         <button 
-                          onClick={() => handleJobAction(job.job_id, 'delete')}
+                          onClick={() => handleJobAction(job._id, 'delete')}
                           className="w-full px-4 py-2 text-left text-sm hover:bg-red-50 flex items-center gap-2 transition-colors"
                           style={{ color: colors.error }}
                         >
@@ -476,7 +452,7 @@ const EmployerDashboard = () => {
             <div className="text-center">
               <div className="flex items-center justify-center gap-1 mb-1">
                 <Calendar className="h-4 w-4" style={{ color: colors.accent }} />
-                <p className="text-sm font-medium" style={{ color: colors.text }}>{getTimeAgo(job.posted_time)}</p>
+                <p className="text-sm font-medium" style={{ color: colors.text }}>{getTimeAgo(job.createdAt)}</p>
               </div>
               <p className="text-sm" style={{ color: colors.gray500 }}>Posted</p>
             </div>
@@ -515,6 +491,7 @@ const EmployerDashboard = () => {
     );
   };
 
+  // Show loading state
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: colors.gray50 }}>
@@ -535,20 +512,26 @@ const EmployerDashboard = () => {
     );
   }
 
+  // Show error state
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: colors.gray50 }}>
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center"
+          className="text-center max-w-md"
         >
           <AlertCircle className="h-8 w-8 mx-auto mb-4" style={{ color: colors.error }} />
           <p className="font-medium mb-2" style={{ color: colors.text }}>Failed to load dashboard</p>
           <p className="mb-4" style={{ color: colors.gray600 }}>{error}</p>
-          <ThemedButton onClick={() => window.location.reload()}>
-            Retry
-          </ThemedButton>
+          <div className="flex gap-3 justify-center">
+            <ThemedButton onClick={() => window.location.reload()}>
+              Retry
+            </ThemedButton>
+            <ThemedButton variant="secondary" onClick={logout}>
+              Logout
+            </ThemedButton>
+          </div>
         </motion.div>
       </div>
     );
@@ -580,11 +563,11 @@ const EmployerDashboard = () => {
                   <div className="flex items-center gap-4 text-sm">
                     <span className="flex items-center gap-1">
                       <CheckCircle className="h-4 w-4" />
-                      {stats.activeJobs} Active Jobs
+                      {dashboardStats.activeJobs} Active Jobs
                     </span>
                     <span className="flex items-center gap-1">
                       <Users className="h-4 w-4" />
-                      {stats.totalApplications} Total Applications
+                      {dashboardStats.totalApplications} Total Applications
                     </span>
                   </div>
                 </div>
@@ -606,28 +589,28 @@ const EmployerDashboard = () => {
               <StatCard
                 title="Total Jobs Posted"
                 subtitle="All time"
-                value={stats.totalJobs}
+                value={dashboardStats.totalJobs}
                 icon={Briefcase}
                 bgColor={colors.primary}
               />
               <StatCard
                 title="Total Applications"
                 subtitle="All jobs"
-                value={stats.totalApplications}
+                value={dashboardStats.totalApplications}
                 icon={Users}
                 bgColor={colors.success}
               />
               <StatCard
                 title="Active Jobs"
                 subtitle="Currently hiring"
-                value={stats.activeJobs}
+                value={dashboardStats.activeJobs}
                 icon={Eye}
                 bgColor={colors.accent}
               />
               <StatCard
                 title="Response Rate"
                 subtitle="Application to view"
-                value={`${stats.responseRate}%`}
+                value={`${dashboardStats.responseRate}%`}
                 icon={MessageSquare}
                 bgColor={colors.warning}
               />
@@ -661,7 +644,7 @@ const EmployerDashboard = () => {
                   {jobs.slice(0, 3).length > 0 ? (
                     jobs.slice(0, 3).map((job, index) => (
                       <motion.div 
-                        key={job.job_id}
+                        key={job._id}
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.1 * index }}
@@ -678,13 +661,13 @@ const EmployerDashboard = () => {
                           <div>
                             <h4 className="font-medium" style={{ color: colors.text }}>{job.title}</h4>
                             <div className="flex items-center gap-3 text-sm" style={{ color: colors.gray500 }}>
-                              <span>{job.applications || 0} applications</span>
+                              <span>{job.applicationsCount || 0} applications</span>
                               <span>•</span>
                               <span 
                                 className={`px-2 py-0.5 rounded-full text-xs`}
                                 style={{
-                                  backgroundColor: job.status === 'Active' ? `${colors.success}20` : `${colors.warning}20`,
-                                  color: job.status === 'Active' ? colors.success : colors.warning
+                                  backgroundColor: job.status === 'active' ? `${colors.success}20` : `${colors.warning}20`,
+                                  color: job.status === 'active' ? colors.success : colors.warning
                                 }}
                               >
                                 {job.status}
@@ -692,7 +675,7 @@ const EmployerDashboard = () => {
                             </div>
                           </div>
                         </div>
-                        <span className="text-sm" style={{ color: colors.gray500 }}>{getTimeAgo(job.posted_time)}</span>
+                        <span className="text-sm" style={{ color: colors.gray500 }}>{getTimeAgo(job.createdAt)}</span>
                       </motion.div>
                     ))
                   ) : (
@@ -703,7 +686,7 @@ const EmployerDashboard = () => {
                     >
                       <Briefcase className="h-12 w-12 mx-auto mb-4" style={{ color: colors.gray400 }} />
                       <p style={{ color: colors.gray600 }}>No jobs posted yet</p>
-                      <ThemedButton className="mt-2">
+                      <ThemedButton className="mt-2" onClick={() => navigate('/postjob')}>
                         Post Your First Job
                       </ThemedButton>
                     </motion.div>
@@ -725,6 +708,7 @@ const EmployerDashboard = () => {
                 <div className="p-6 space-y-3">
                   <motion.button 
                     whileHover={{ scale: 1.02, x: 5 }}
+                    onClick={() => navigate('/postjob')}
                     className="w-full flex items-center gap-3 p-4 text-left hover:bg-gray-50 rounded-lg transition-colors group"
                   >
                     <div 
@@ -741,6 +725,7 @@ const EmployerDashboard = () => {
 
                   <motion.button 
                     whileHover={{ scale: 1.02, x: 5 }}
+                    onClick={() => setActiveView('applications')}
                     className="w-full flex items-center gap-3 p-4 text-left hover:bg-gray-50 rounded-lg transition-colors group"
                   >
                     <div 
@@ -810,7 +795,7 @@ const EmployerDashboard = () => {
                 <h2 className="text-2xl font-bold" style={{ color: colors.text }}>My Job Postings</h2>
                 <p style={{ color: colors.gray600 }}>Manage and track your active job listings</p>
               </div>
-              <ThemedButton>
+              <ThemedButton onClick={() => navigate('/postjob')}>
                 <Plus className="h-4 w-4 mr-2" />
                 Post New Job
               </ThemedButton>
@@ -887,22 +872,22 @@ const EmployerDashboard = () => {
               className="grid grid-cols-1 md:grid-cols-4 gap-4"
             >
               <div className="border p-4 text-center rounded-lg" style={{ backgroundColor: colors.background }}>
-                <p className="text-2xl font-bold" style={{ color: colors.primary }}>{stats.totalJobs}</p>
+                <p className="text-2xl font-bold" style={{ color: colors.primary }}>{dashboardStats.totalJobs}</p>
                 <p className="text-sm" style={{ color: colors.gray600 }}>Total Jobs</p>
               </div>
               <div className="border p-4 text-center rounded-lg" style={{ backgroundColor: colors.background }}>
-                <p className="text-2xl font-bold" style={{ color: colors.success }}>{stats.activeJobs}</p>
+                <p className="text-2xl font-bold" style={{ color: colors.success }}>{dashboardStats.activeJobs}</p>
                 <p className="text-sm" style={{ color: colors.gray600 }}>Active</p>
               </div>
               <div className="border p-4 text-center rounded-lg" style={{ backgroundColor: colors.background }}>
                 <p className="text-2xl font-bold" style={{ color: colors.warning }}>
-                  {jobs.filter(job => job.status === 'Paused').length}
+                  {jobs.filter(job => job.status === 'paused').length}
                 </p>
                 <p className="text-sm" style={{ color: colors.gray600 }}>Paused</p>
               </div>
               <div className="border p-4 text-center rounded-lg" style={{ backgroundColor: colors.background }}>
                 <p className="text-2xl font-bold" style={{ color: colors.gray600 }}>
-                  {jobs.filter(job => job.status === 'Closed').length}
+                  {jobs.filter(job => job.status === 'closed').length}
                 </p>
                 <p className="text-sm" style={{ color: colors.gray600 }}>Closed</p>
               </div>
@@ -919,7 +904,7 @@ const EmployerDashboard = () => {
                 >
                   {filteredJobs.map((job, index) => (
                     <motion.div
-                      key={job.job_id || job.id}
+                      key={job._id}
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.1 * index }}
@@ -949,7 +934,7 @@ const EmployerDashboard = () => {
                     }
                   </p>
                   {(!searchTerm && statusFilter === 'all' && typeFilter === 'all') ? (
-                    <ThemedButton>
+                    <ThemedButton onClick={() => navigate('/postjob')}>
                       Post Your First Job
                     </ThemedButton>
                   ) : (
@@ -1076,13 +1061,13 @@ const EmployerDashboard = () => {
                 {jobs.length > 0 ? (
                   <div className="space-y-4">
                     {jobs.slice(0, 5).map((job, index) => {
-                      const applications = job.applications || 0;
+                      const applications = job.applicationsCount || 0;
                       const views = job.views || 0;
                       const rate = views > 0 ? Math.round((applications / views) * 100) : 0;
                       
                       return (
                         <motion.div 
-                          key={job.job_id}
+                          key={job._id}
                           initial={{ opacity: 0, y: 20 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: 0.2 + (index * 0.1) }}
@@ -1135,7 +1120,7 @@ const EmployerDashboard = () => {
                   {[
                     {
                       label: 'Average Applications per Job',
-                      value: stats.totalJobs > 0 ? Math.round(stats.totalApplications / stats.totalJobs) : 0,
+                      value: dashboardStats.totalJobs > 0 ? Math.round(dashboardStats.totalApplications / dashboardStats.totalJobs) : 0,
                       bgColor: `${colors.primary}20`,
                       textColor: colors.primary
                     },
@@ -1143,12 +1128,12 @@ const EmployerDashboard = () => {
                       label: 'Most Popular Work Type',
                       value: (() => {
                         const workTypes = jobs.reduce((acc, job) => {
-                          const type = job.work_type || 'Full Time';
+                          const type = job.type || 'full-time';
                           acc[type] = (acc[type] || 0) + 1;
                           return acc;
                         }, {});
                         return Object.keys(workTypes).reduce((a, b) => 
-                          workTypes[a] > workTypes[b] ? a : b, 'Full Time'
+                          workTypes[a] > workTypes[b] ? a : b, 'full-time'
                         );
                       })(),
                       bgColor: `${colors.success}20`,
@@ -1156,13 +1141,13 @@ const EmployerDashboard = () => {
                     },
                     {
                       label: 'Active Job Ratio',
-                      value: `${stats.totalJobs > 0 ? Math.round((stats.activeJobs / stats.totalJobs) * 100) : 0}%`,
+                      value: `${dashboardStats.totalJobs > 0 ? Math.round((dashboardStats.activeJobs / dashboardStats.totalJobs) * 100) : 0}%`,
                       bgColor: `${colors.accent}20`,
                       textColor: colors.accent
                     },
                     {
                       label: 'Overall Response Rate',
-                      value: `${stats.responseRate}%`,
+                      value: `${dashboardStats.responseRate}%`,
                       bgColor: `${colors.warning}20`,
                       textColor: colors.warning
                     }
@@ -1213,7 +1198,7 @@ const EmployerDashboard = () => {
         )}
 
         {activeView === 'companyprofile' && (
-          <CompanyProfile user={user} />
+          <CompanyProfile user={user} employer={employer} />
         )}
       </main>
 
