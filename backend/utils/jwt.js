@@ -1,3 +1,4 @@
+//backend/utils/jwt.js
 const jwt = require('jsonwebtoken');
 
 const generateToken = (payload) => {

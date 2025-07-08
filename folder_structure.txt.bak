@@ -12,31 +12,11 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   ├── controllers
 │   │   └── authController.js
 │   ├── data
-│   │   ├── company_profiles.json
-│   │   ├── company_profiles.json.bak
-│   │   ├── employer_profiles.json
-│   │   ├── employers_profiles.json.bak
-│   │   ├── job_applications.json
-│   │   ├── job_applications.json.bak
-│   │   ├── job_postings100.json
-│   │   ├── jobseeker_profiles.json
-│   │   ├── jobseeker_profiles.json.bak
-│   │   ├── saved_jobs.json
-│   │   ├── saved_jobs.json.bak
-│   │   ├── social_auths.json
-│   │   ├── socual_auth.json.bak
-│   │   ├── user_sessions.json
-│   │   ├── users.json
-│   │   ├── users.json.bak
-│   │   └── users_sessions.json.bak
 │   ├── middleware
-│   │   ├── auth.js
-│   │   └── employerAuth.js
+│   │   └── auth.js
 │   ├── models
 │   │   ├── Application.js
 │   │   ├── CompanyProfile.js
-│   │   ├── Employer.js
-│   │   ├── EmployerProfile.js
 │   │   ├── Job.js
 │   │   ├── JobApplication.js
 │   │   ├── SavedJob.js
@@ -45,15 +25,11 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   ├── package-lock.json
 │   ├── package.json
 │   ├── routes
+│   │   ├── ai.js
+│   │   ├── analytics.js
 │   │   ├── applications.js
 │   │   ├── auth.js
 │   │   ├── employer
-│   │   │   ├── ai.js
-│   │   │   ├── analytics.js
-│   │   │   ├── applications.js
-│   │   │   ├── auth.js
-│   │   │   ├── jobs.js
-│   │   │   └── profile.js
 │   │   └── jobs.js
 │   ├── server.js
 │   ├── services

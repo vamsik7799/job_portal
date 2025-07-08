@@ -1,5 +1,4 @@
-// backend/models/User.js (Fixed - Remove Duplicate Index)
-// ================================================================
+// backend/models/User.js   
 
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');

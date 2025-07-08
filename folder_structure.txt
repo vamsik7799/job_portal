@@ -12,13 +12,10 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   └── authController.js
 │   ├── data
 │   ├── middleware
-│   │   ├── auth.js
-│   │   └── employerAuth.js
+│   │   └── auth.js
 │   ├── models
 │   │   ├── Application.js
 │   │   ├── CompanyProfile.js
-│   │   ├── Employer.js
-│   │   ├── EmployerProfile.js
 │   │   ├── Job.js
 │   │   ├── JobApplication.js
 │   │   ├── SavedJob.js
@@ -27,15 +24,11 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   ├── package-lock.json
 │   ├── package.json
 │   ├── routes
+│   │   ├── ai.js
+│   │   ├── analytics.js
 │   │   ├── applications.js
 │   │   ├── auth.js
 │   │   ├── employer
-│   │   │   ├── ai.js
-│   │   │   ├── analytics.js
-│   │   │   ├── applications.js
-│   │   │   ├── auth.js
-│   │   │   ├── jobs.js
-│   │   │   └── profile.js
 │   │   └── jobs.js
 │   ├── server.js
 │   ├── services

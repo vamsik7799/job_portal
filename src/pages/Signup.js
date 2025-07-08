@@ -1,4 +1,4 @@
-// src/pages/Signup.js - Updated to Match Your Existing Schema (No Phone)
+// src/pages/Signup.js  
 import React, { useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { useNavigate } from 'react-router-dom';
