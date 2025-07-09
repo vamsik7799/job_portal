@@ -3,10 +3,6 @@ import { useState, useEffect, useCallback } from 'react';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
 
-// ================================================================
-// TOKEN MANAGEMENT
-// ================================================================
-
 const getAuthToken = () => localStorage.getItem('authToken');
 const setAuthToken = (token) => localStorage.setItem('authToken', token);
 const removeAuthToken = () => localStorage.removeItem('authToken');
@@ -203,7 +199,7 @@ export const jobsAPI = {
 };
 
 // ================================================================
-// COMPANY PROFILES API (NEW - EMPLOYERS ONLY)
+// 🆕 ENHANCED COMPANY PROFILES API WITH COMPLETE CRUD
 // ================================================================
 
 export const companyAPI = {
@@ -225,6 +221,13 @@ export const companyAPI = {
     return await apiCall('/companies/profile', {
       method: 'PUT',
       body: JSON.stringify(profileData)
+    });
+  },
+
+  // 🆕 NEW: Delete company profile (EMPLOYERS ONLY)
+  deleteProfile: async () => {
+    return await apiCall('/companies/profile', {
+      method: 'DELETE'
     });
   },
 
@@ -812,7 +815,7 @@ export const useEmployerDashboard = () => {
   };
 };
 
-// NEW: Hook for company profile management
+// 🆕 ENHANCED: Hook for company profile management with COMPLETE CRUD
 export const useCompanyProfile = () => {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -876,13 +879,34 @@ export const useCompanyProfile = () => {
     }
   }, []);
 
+  // 🆕 NEW: Delete profile method
+  const deleteProfile = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await companyAPI.deleteProfile();
+      if (response.success) {
+        setProfile(null); // Clear profile from state
+        return response;
+      } else {
+        throw new Error(response.message);
+      }
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   return {
     profile,
     loading,
     error,
     fetchProfile,
     createProfile,
-    updateProfile
+    updateProfile,
+    deleteProfile // 🆕 NEW: Include delete method
   };
 };
 

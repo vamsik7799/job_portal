@@ -1,5 +1,6 @@
 Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
-├── .env 
+├── .env
+├── FolderStructure.py
 ├── README.md
 ├── backend
 │   ├── .env
@@ -11,16 +12,22 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   ├── controllers
 │   │   └── authController.js
 │   ├── data
+│   │   └── workethnic.companyprofiles.json
 │   ├── middleware
-│   │   └── auth.js
+│   │   ├── auth.js
+│   │   └── employerAuth.js
 │   ├── models
 │   │   ├── Application.js
+│   │   ├── Application_old.js
 │   │   ├── CompanyProfile.js
+│   │   ├── EmployerProfile.js
 │   │   ├── Job.js
 │   │   ├── JobApplication.js
+│   │   ├── Profile.js
 │   │   ├── SavedJob.js
 │   │   ├── User.js
-│   │   └── UserSession.js
+│   │   ├── UserSession.js
+│   │   └── employer.js
 │   ├── package-lock.json
 │   ├── package.json
 │   ├── routes
@@ -28,8 +35,18 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   ├── analytics.js
 │   │   ├── applications.js
 │   │   ├── auth.js
+│   │   ├── companies.js
+│   │   ├── dashboard.js
 │   │   ├── employer
-│   │   └── jobs.js
+│   │   │   ├── ai.js
+│   │   │   ├── analytics.js
+│   │   │   ├── applications.js
+│   │   │   ├── auth.js
+│   │   │   ├── jobs.js
+│   │   │   └── profile.js
+│   │   ├── jobs.js
+│   │   ├── profile.js
+│   │   └── recommendations.js
 │   ├── server.js
 │   ├── services
 │   │   ├── aiService.js
@@ -37,7 +54,11 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   └── linkedinAuth.js
 │   ├── test-connection.js
 │   └── utils
-│       └── jwt.js 
+│       └── jwt.js
+├── createFolderStructure.bat
+├── createFolderStructure.bat.bak
+├── folder_structure.txt
+├── folder_structure.txt.bak
 ├── package-lock.json
 ├── package.json
 ├── public
@@ -60,6 +81,8 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
     │   └── layout
     │       ├── Footer.js
     │       └── Header.js
+    ├── contexts
+    │   └── AuthContext.js
     ├── index.css
     ├── index.js
     ├── logo.svg
@@ -70,6 +93,7 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
     │   ├── Home.js
     │   ├── Home.js.bak
     │   ├── JobList.js
+    │   ├── JobSeekerDashboard copy.js
     │   ├── JobSeekerDashboard.js
     │   ├── Login.js
     │   ├── MyApplications.js

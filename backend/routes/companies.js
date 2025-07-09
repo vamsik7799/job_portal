@@ -1,13 +1,9 @@
-// backend/routes/companies.js - NEW FILE TO CREATE
+// backend/routes/companies.js 
 const express = require('express');
 const CompanyProfile = require('../models/CompanyProfile');
 const { auth, requireEmployer } = require('../middleware/auth');
 const router = express.Router();
-
-// ================================================================
-// COMPANY PROFILE ROUTES
-// ================================================================
-
+ 
 // GET /api/companies/profile - Get current user's company profile
 router.get('/profile', auth, requireEmployer, async (req, res) => {
   try {

@@ -1,10 +1,9 @@
-// src/pages/EmployerDashboard.js - FIXED VERSION
+// src/pages/EmployerDashboard.js - ENHANCED UI/UX VERSION
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTheme } from '../components/common/ColorPalette';
 
-// FIXED: Correct imports based on actual api.js structure
 import { 
   useAuth, 
   useEmployerJobs, 
@@ -37,14 +36,17 @@ import {
   Target,
   Shield,
   Mail,
-  Globe
+  Globe,
+  Edit3,
+  UserCheck,
+  ExternalLink,
+  MousePointer
 } from 'lucide-react';
 
 const EmployerDashboard = () => {
   const { theme } = useTheme();
   const navigate = useNavigate();
   
-  // FIXED: Use correct hooks from api.js
   const { user, isAuthenticated, isEmployer, loading: authLoading, logout } = useAuth();
   const { jobs, loading: jobsLoading, fetchJobs, createJob, updateJob, deleteJob } = useEmployerJobs();
   const { stats, loading: statsLoading, fetchDashboardStats } = useEmployerDashboard();
@@ -55,8 +57,8 @@ const EmployerDashboard = () => {
   const [selectedJobs, setSelectedJobs] = useState([]);
   const [error, setError] = useState(null);
   const [profileCompletion, setProfileCompletion] = useState(0);
+  const [showProfilePreview, setShowProfilePreview] = useState(false);
 
-  // FIXED: Better error handling and logging
   useEffect(() => {
     console.log('=== DASHBOARD DEBUG ===');
     console.log('authLoading:', authLoading);
@@ -76,7 +78,7 @@ const EmployerDashboard = () => {
       profile.industry,
       profile.companySize,
       profile.website,
-      profile.headquarters,
+      profile.headquarters || profile.location,
       profile.description,
       profile.contactEmail
     ];
@@ -88,7 +90,6 @@ const EmployerDashboard = () => {
     return Math.round((filledFields / requiredFields.length) * 100);
   };
 
-  // Update profile completion when profile changes
   useEffect(() => {
     if (companyProfile) {
       setProfileCompletion(calculateProfileCompletion(companyProfile));
@@ -97,24 +98,39 @@ const EmployerDashboard = () => {
     }
   }, [companyProfile]);
 
+  // 🎨 ENHANCED: UI-Focused Navigation Functions
+  const handleViewProfile = () => {
+    console.log('🔄 Viewing company profile...');
+    navigate('/company-profile?mode=view');
+  };
+
+  const handleEditProfile = () => {
+    console.log('🔄 Editing company profile...');
+    navigate('/company-profile?mode=edit');
+  };
+
+  const handleDeleteProfile = () => {
+    console.log('🔄 Deleting company profile...');
+    navigate('/company-profile?mode=delete');
+  };
+
+  const handleCreateProfile = () => {
+    console.log('🔄 Creating company profile...');
+    navigate('/company-profile?mode=create');
+  };
+
   // Navigation helpers
   const navigateToPostJob = () => {
-    // Check if company profile exists and is complete enough
     if (!companyProfile) {
       setError('Please create your company profile before posting jobs.');
-      navigateToCompanyProfile();
+      handleCreateProfile();
       return;
     }
     sessionStorage.setItem('fromEmployerDashboard', 'true');
     navigate('/post-job');
   };
 
-  const navigateToCompanyProfile = () => {
-    sessionStorage.setItem('fromEmployerDashboard', 'true');
-    navigate('/company-profile');
-  };
-
-  // FIXED: Enhanced authentication check with better error handling
+  // Authentication and data loading
   useEffect(() => {
     if (authLoading) {
       console.log('Auth still loading, waiting...');
@@ -135,33 +151,26 @@ const EmployerDashboard = () => {
 
     console.log('✅ Auth verified, fetching data');
     
-    // Fetch all data with proper error handling
     const fetchData = async () => {
       try {
         setError(null);
         
-        // Fetch jobs
         try {
           await fetchJobs();
         } catch (err) {
           console.error('Failed to fetch jobs:', err);
-          // Don't show error for jobs as it's not critical
         }
 
-        // Fetch dashboard stats
         try {
           await fetchDashboardStats();
         } catch (err) {
           console.error('Failed to fetch stats:', err);
-          // Don't show error for stats as it's not critical
         }
 
-        // Load company profile
         try {
           await loadCompanyProfile();
         } catch (err) {
           console.error('Failed to load company profile:', err);
-          // This is expected for new users, don't show error
         }
 
       } catch (err) {
@@ -185,11 +194,6 @@ const EmployerDashboard = () => {
           <p style={{ color: theme.text }}>
             {authLoading ? 'Loading authentication...' : 'Loading dashboard...'}
           </p>
-          <p className="text-xs mt-2" style={{ color: theme.gray400 }}>
-            Auth: {authLoading ? 'Loading' : 'Complete'} | 
-            User: {user ? 'Loaded' : 'None'} | 
-            Type: {user?.userType || 'Unknown'}
-          </p>
         </div>
       </div>
     );
@@ -206,9 +210,6 @@ const EmployerDashboard = () => {
           </h2>
           <p className="mb-4" style={{ color: theme.gray600 }}>
             You need employer access to view this page.
-          </p>
-          <p className="text-xs mb-4" style={{ color: theme.gray400 }}>
-            Current user type: {user?.userType || 'Unknown'}
           </p>
           <button 
             onClick={() => navigate('/jobseeker')}
@@ -270,7 +271,7 @@ const EmployerDashboard = () => {
     }
   ];
 
-  // Enhanced quick actions with verification status
+  // 🎨 ENHANCED: Improved Quick Actions with better UX
   const getQuickActions = () => {
     const actions = [
       {
@@ -285,16 +286,18 @@ const EmployerDashboard = () => {
         disabled: !companyProfile,
         badge: companyProfile ? null : 'Profile Required'
       },
+      // 🎨 ENHANCED: Update Company Profile becomes the action center
       {
-        title: companyProfile ? 'Update Company Profile' : 'Create Company Profile',
+        title: companyProfile ? 'Manage Company Profile' : 'Create Company Profile',
         description: companyProfile 
-          ? `${profileCompletion}% complete - Update your company information and branding` 
+          ? `${profileCompletion}% complete - Edit your company information or manage profile` 
           : 'Set up your company profile to attract top talent',
-        icon: Building2,
+        icon: companyProfile ? Edit3 : Building2,
         color: companyProfile ? theme.success || '#10B981' : theme.warning || '#F59E0B',
-        action: navigateToCompanyProfile,
+        action: () => {}, // Will be handled by custom rendering
         featured: !companyProfile || profileCompletion < 80,
-        badge: companyProfile ? (profileCompletion < 80 ? 'Incomplete' : null) : 'Setup Required'
+        badge: companyProfile ? (profileCompletion < 80 ? 'Incomplete' : null) : 'Setup Required',
+        isProfileAction: true // Custom flag for special handling
       },
       {
         title: 'View All Jobs',
@@ -322,7 +325,6 @@ const EmployerDashboard = () => {
   const getVerificationStatus = () => {
     if (!companyProfile) return null;
 
-    // This would come from your verification API when implemented
     const verificationStatus = companyProfile.verificationStatus || 'pending';
     
     const statusConfig = {
@@ -383,7 +385,6 @@ const EmployerDashboard = () => {
             </div>
             
             <div className="flex items-center space-x-4">
-              {/* Quick Post Job Button */}
               <button
                 onClick={navigateToPostJob}
                 disabled={!companyProfile}
@@ -398,7 +399,6 @@ const EmployerDashboard = () => {
                 Post Job
               </button>
 
-              {/* User Avatar & Info */}
               <div className="flex items-center space-x-3">
                 <div 
                   className="w-10 h-10 rounded-full flex items-center justify-center"
@@ -482,7 +482,7 @@ const EmployerDashboard = () => {
                   Create your company profile to start posting jobs and attract top talent. This is required before you can post any job listings.
                 </p>
                 <button
-                  onClick={navigateToCompanyProfile}
+                  onClick={handleCreateProfile}
                   className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium hover:shadow-md transition-all text-white"
                   style={{ backgroundColor: theme.warning || '#F59E0B' }}
                 >
@@ -529,7 +529,7 @@ const EmployerDashboard = () => {
           ))}
         </div>
 
-        {/* Quick Actions Section */}
+        {/* 🎨 ENHANCED: Improved Quick Actions Section */}
         <div className="mb-8">
           <h2 className="text-xl font-semibold mb-6" style={{ color: theme.text }}>
             Quick Actions
@@ -537,6 +537,89 @@ const EmployerDashboard = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {getQuickActions().map((action, index) => {
               const Icon = action.icon;
+              
+              // 🎨 SPECIAL: Handle Profile Management Card
+              if (action.isProfileAction) {
+                return (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                    className={`relative p-6 rounded-xl transition-all ${action.featured ? 'ring-2' : ''}`}
+                    style={{ 
+                      backgroundColor: theme.card,
+                      ...(action.featured && { 
+                        borderColor: action.color, 
+                        borderWidth: '2px', 
+                        borderStyle: 'solid' 
+                      })
+                    }}
+                  >
+                    {action.badge && (
+                      <div 
+                        className="absolute -top-2 -right-2 px-2 py-1 rounded-full text-xs font-bold text-white"
+                        style={{ backgroundColor: theme.error || '#EF4444' }}
+                      >
+                        {action.badge}
+                      </div>
+                    )}
+                    
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <Icon className="h-6 w-6" style={{ color: action.color }} />
+                          <h3 className="font-semibold" style={{ color: theme.text }}>
+                            {action.title}
+                          </h3>
+                        </div>
+                        <p className="text-sm mb-4" style={{ color: theme.gray600 }}>
+                          {action.description}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {/* 🎨 ACTION BUTTONS for Profile Management */}
+                    {companyProfile ? (
+                      <div className="flex gap-2">
+                        <button
+                          onClick={handleEditProfile}
+                          className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
+                        >
+                          <Edit3 className="h-4 w-4" />
+                          Edit Profile
+                        </button>
+                        <button
+                          onClick={handleDeleteProfile}
+                          className="flex items-center justify-center gap-2 px-3 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors text-sm"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          Delete
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={handleCreateProfile}
+                        className="w-full flex items-center justify-center gap-2 px-4 py-2 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+                        style={{ backgroundColor: action.color }}
+                      >
+                        <Icon className="h-4 w-4" />
+                        Create Company Profile
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                    )}
+                    
+                    {action.featured && (
+                      <div className="flex items-center gap-2 text-sm font-medium mt-3" style={{ color: action.color }}>
+                        <Sparkles className="h-4 w-4" />
+                        {action.badge || 'Recommended'}
+                      </div>
+                    )}
+                  </motion.div>
+                );
+              }
+              
+              // Regular action cards
               return (
                 <motion.div
                   key={index}
@@ -596,22 +679,27 @@ const EmployerDashboard = () => {
           </div>
         </div>
 
-        {/* Company Profile Status */}
+        {/* 🎨 ENHANCED: Clickable Company Profile Card */}
         {companyProfile && (
           <div className="mb-8">
-            <div className="rounded-xl shadow-sm p-6" style={{ backgroundColor: theme.card }}>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              onClick={handleViewProfile}
+              className="rounded-xl shadow-sm p-6 cursor-pointer hover:shadow-lg hover:scale-105 transition-all duration-200 group"
+              style={{ backgroundColor: theme.card }}
+            >
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold" style={{ color: theme.text }}>
+                <h3 className="text-lg font-semibold flex items-center gap-2" style={{ color: theme.text }}>
+                  <Building className="h-5 w-5 text-blue-600" />
                   Company Profile
                 </h3>
-                <button
-                  onClick={navigateToCompanyProfile}
-                  className="text-sm font-medium flex items-center gap-1 hover:underline"
-                  style={{ color: theme.primary }}
-                >
-                  Edit Profile
-                  <Edit className="h-4 w-4" />
-                </button>
+                
+                {/* 🎨 CLICK INDICATOR */}
+              {/*   <div className="flex items-center gap-2 text-sm" style={{ color: theme.gray500 }}>
+                  <span className="group-hover:text-blue-600 transition-colors">Click to view</span>
+                  <ExternalLink className="h-4 w-4 group-hover:text-blue-600 transition-colors" />
+                </div> */}
               </div>
               
               <div className="flex items-center justify-between mb-2">
@@ -648,20 +736,52 @@ const EmployerDashboard = () => {
                 />
               </div>
               
-              <div className="flex items-center gap-2">
-                <CheckCircle 
-                  className="h-4 w-4" 
-                  style={{ color: theme.success || '#10B981' }} 
-                />
-                <span className="text-sm" style={{ color: theme.gray600 }}>
-                  Company profile active
-                </span>
+              {/* Company Profile Summary */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div className="flex items-center gap-2">
+                  <Building className="h-4 w-4" style={{ color: theme.gray400 }} />
+                  <span className="text-sm" style={{ color: theme.gray600 }}>
+                    {companyProfile.companyName}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4" style={{ color: theme.gray400 }} />
+                  <span className="text-sm" style={{ color: theme.gray600 }}>
+                    {companyProfile.companySize}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Globe className="h-4 w-4" style={{ color: theme.gray400 }} />
+                  <span className="text-sm" style={{ color: theme.gray600 }}>
+                    {companyProfile.industry}
+                  </span>
+                </div>
               </div>
-            </div>
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CheckCircle 
+                    className="h-4 w-4" 
+                    style={{ color: theme.success || '#10B981' }} 
+                  />
+                  <span className="text-sm" style={{ color: theme.gray600 }}>
+                    Company profile active
+                  </span>
+                </div>
+                
+                {/* HOVER EFFECT */}
+               {/* <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <MousePointer className="h-4 w-4" style={{ color: theme.primary }} />
+                  <span className="text-sm font-medium" style={{ color: theme.primary }}>
+                    View Details
+                  </span> 
+                </div> */}
+              </div>
+            </motion.div>
           </div>
         )}
 
-        {/* Jobs Section */}
+        {/* Jobs Section - Keep existing */}
         <div className="rounded-xl shadow-sm" style={{ backgroundColor: theme.card }}>
           <div className="p-6 border-b" style={{ borderColor: theme.border }}>
             <div className="flex justify-between items-center">
@@ -785,7 +905,7 @@ const EmployerDashboard = () => {
                   }
                 </p>
                 <button
-                  onClick={companyProfile ? navigateToPostJob : navigateToCompanyProfile}
+                  onClick={companyProfile ? navigateToPostJob : handleCreateProfile}
                   className="px-6 py-3 rounded-lg font-medium hover:shadow-lg transform hover:scale-105 transition-all duration-200 text-white"
                   style={{ backgroundColor: theme.primary }}
                 >
@@ -795,29 +915,6 @@ const EmployerDashboard = () => {
             )}
           </div>
         </div>
-
-        {/* Debug Info Section - Remove in production */}
-        {process.env.NODE_ENV === 'development' && (
-          <div className="mt-8 p-4 rounded-lg" style={{ backgroundColor: theme.gray100 }}>
-            <h3 className="text-sm font-semibold mb-2" style={{ color: theme.gray700 }}>
-              Debug Info (Development Only):
-            </h3>
-            <div className="text-xs space-y-1" style={{ color: theme.gray600 }}>
-              <p>Auth Loading: {authLoading ? 'Yes' : 'No'}</p>
-              <p>User Loaded: {user ? 'Yes' : 'No'}</p>
-              <p>Is Authenticated: {isAuthenticated ? 'Yes' : 'No'}</p>
-              <p>Is Employer: {isEmployer ? 'Yes' : 'No'}</p>
-              <p>User Type: {user?.userType || 'Unknown'}</p>
-              <p>Jobs Loading: {jobsLoading ? 'Yes' : 'No'}</p>
-              <p>Jobs Count: {jobs?.length || 0}</p>
-              <p>Stats Loading: {statsLoading ? 'Yes' : 'No'}</p>
-              <p>Stats Loaded: {stats ? 'Yes' : 'No'}</p>
-              <p>Company Profile: {companyProfile ? 'Exists' : 'Not Found'}</p>
-              <p>Profile Completion: {profileCompletion}%</p>
-              <p>API Base URL: {process.env.REACT_APP_API_URL || 'http://localhost:3001/api'}</p>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

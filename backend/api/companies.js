@@ -1,4 +1,4 @@
-// In CompanyProfile.js CompanyProfileDB class
+// backend/api/companies.js
 class CompanyProfileDB {
   constructor() {
     this.apiBaseUrl = 'http://localhost:5000';
