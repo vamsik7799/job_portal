@@ -12,7 +12,6 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   ├── controllers
 │   │   └── authController.js
 │   ├── data
-│   │   └── workethnic.companyprofiles.json
 │   ├── middleware
 │   │   ├── auth.js
 │   │   └── employerAuth.js

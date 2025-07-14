@@ -1,4 +1,4 @@
-// src/services/api.js  
+// src/services/api.js - Updated to match your existing schema
 import { useState, useEffect, useCallback } from 'react';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
@@ -151,7 +151,7 @@ export const authAPI = {
 };
 
 // ================================================================
-// JOBS API
+// JOBS API - UPDATED FOR YOUR SCHEMA
 // ================================================================
 
 export const jobsAPI = {
@@ -174,12 +174,133 @@ export const jobsAPI = {
     return await apiCall(endpoint);
   },
 
-  // Create new job (EMPLOYERS ONLY)
+  // 🔄 UPDATED: Create new job - Aligned with your exact schema
   createJob: async (jobData) => {
-    return await apiCall('/jobs', {
-      method: 'POST',
-      body: JSON.stringify(jobData)
-    });
+    try {
+      // Validate and transform data to match your exact schema
+      const transformedData = {
+        // Basic Information (required)
+        title: jobData.title,
+        companyName: jobData.company || jobData.companyName, // Frontend uses 'company' field
+        
+        // Location object (all fields required in your schema)
+        location: {
+          city: jobData.location?.city || '',
+          province: jobData.location?.province || '',
+          country: jobData.location?.country || 'Canada',
+          isRemote: Boolean(jobData.location?.isRemote || false)
+        },
+        
+        // Job details (required)
+        jobType: jobData.jobType,
+        industry: jobData.industry,
+        category: jobData.category,
+        
+        // Salary object (all fields required in your schema)
+        salary: {
+          min: parseInt(jobData.salary?.min) || 0,
+          max: parseInt(jobData.salary?.max) || parseInt(jobData.salary?.min) || 0,
+          currency: jobData.salary?.currency || 'CAD',
+          period: jobData.salary?.period || 'yearly'
+        },
+        
+        // Experience object (both min and max required)
+        experience: {
+          min: parseInt(jobData.experience?.min) || 0,
+          max: parseInt(jobData.experience?.max) || parseInt(jobData.experience?.min) || 0
+        },
+        
+        // Content (required)
+        description: jobData.description || '',
+        requirements: jobData.requirements || '',
+        
+        // Arrays (empty arrays if not provided)
+        skills: Array.isArray(jobData.skills) ? jobData.skills : [],
+        benefits: Array.isArray(jobData.benefits) ? jobData.benefits : [],
+        
+        // Application deadline (required in your schema)
+        applicationDeadline: jobData.applicationDeadline || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        
+        // Status and feature flags (with defaults)
+        status: jobData.status || 'active',
+        isFeatured: Boolean(jobData.isFeatured || false),
+        isUrgent: Boolean(jobData.isUrgent || false),
+        
+        // Counters (will be set to defaults by backend)
+        applicationsCount: 0,
+        viewsCount: 0
+      };
+
+      // Client-side validation before sending
+      const validationErrors = [];
+
+      // Required field validation
+      if (!transformedData.title?.trim()) {
+        validationErrors.push('Job title is required');
+      }
+      if (!transformedData.companyName?.trim()) {
+        validationErrors.push('Company name is required');
+      }
+      if (!transformedData.location.city?.trim()) {
+        validationErrors.push('City is required');
+      }
+      if (!transformedData.location.province?.trim()) {
+        validationErrors.push('Province is required');
+      }
+      if (!transformedData.jobType) {
+        validationErrors.push('Job type is required');
+      }
+      if (!transformedData.industry) {
+        validationErrors.push('Industry is required');
+      }
+      if (!transformedData.category) {
+        validationErrors.push('Category is required');
+      }
+      if (!transformedData.description?.trim() || transformedData.description.length < 100) {
+        validationErrors.push('Description is required and must be at least 100 characters');
+      }
+      if (!transformedData.requirements?.trim() || transformedData.requirements.length < 50) {
+        validationErrors.push('Requirements are required and must be at least 50 characters');
+      }
+
+      // Salary validation
+      if (!transformedData.salary.min || transformedData.salary.min <= 0) {
+        validationErrors.push('Minimum salary is required and must be greater than 0');
+      }
+      if (!transformedData.salary.max || transformedData.salary.max <= 0) {
+        validationErrors.push('Maximum salary is required and must be greater than 0');
+      }
+      if (transformedData.salary.min > transformedData.salary.max) {
+        validationErrors.push('Maximum salary must be greater than or equal to minimum salary');
+      }
+
+      // Experience validation
+      if (transformedData.experience.min > transformedData.experience.max) {
+        validationErrors.push('Maximum experience must be greater than or equal to minimum experience');
+      }
+
+      // Application deadline validation
+      const deadlineDate = new Date(transformedData.applicationDeadline);
+      if (deadlineDate <= new Date()) {
+        validationErrors.push('Application deadline must be in the future');
+      }
+
+      // If validation errors, throw immediately
+      if (validationErrors.length > 0) {
+        throw new Error(`Validation errors: ${validationErrors.join(', ')}`);
+      }
+
+      // Send to backend
+      const response = await apiCall('/jobs', {
+        method: 'POST',
+        body: JSON.stringify(transformedData)
+      });
+
+      return response;
+    } catch (error) {
+      console.error('Job creation error:', error);
+      throw error;
+    }
   },
 
   // Update job (EMPLOYERS ONLY)
@@ -456,7 +577,7 @@ export const aiAPI = {
 };
 
 // ================================================================
-// UTILITY FUNCTIONS (ENHANCED)
+// UTILITY FUNCTIONS (ENHANCED WITH SCHEMA HELPERS)
 // ================================================================
 
 export const apiUtils = {
@@ -527,6 +648,67 @@ export const apiUtils = {
       console.error('Domain validation error:', error);
       return false;
     }
+  },
+
+  // 🔄 UPDATED: Job data validation for your schema
+  validateJobData: (jobData) => {
+    const errors = [];
+    
+    // Required string fields
+    const requiredFields = {
+      title: 'Job title',
+      companyName: 'Company name',
+      jobType: 'Job type',
+      industry: 'Industry',
+      category: 'Category',
+      description: 'Job description',
+      requirements: 'Requirements'
+    };
+
+    Object.entries(requiredFields).forEach(([field, label]) => {
+      const value = field.includes('.') ? 
+        field.split('.').reduce((obj, key) => obj?.[key], jobData) : 
+        jobData[field];
+      
+      if (!value || (typeof value === 'string' && !value.trim())) {
+        errors.push(`${label} is required`);
+      }
+    });
+
+    // Location validation
+    if (!jobData.location?.city?.trim()) errors.push('City is required');
+    if (!jobData.location?.province?.trim()) errors.push('Province is required');
+
+    // Salary validation (both required in your schema)
+    if (!jobData.salary?.min || jobData.salary.min <= 0) {
+      errors.push('Minimum salary is required and must be greater than 0');
+    }
+    if (!jobData.salary?.max || jobData.salary.max <= 0) {
+      errors.push('Maximum salary is required and must be greater than 0');
+    }
+    if (jobData.salary?.min > jobData.salary?.max) {
+      errors.push('Maximum salary must be greater than or equal to minimum salary');
+    }
+
+    // Experience validation (both required in your schema)
+    if (jobData.experience?.min > jobData.experience?.max) {
+      errors.push('Maximum experience must be greater than or equal to minimum experience');
+    }
+
+    // Application deadline validation (required)
+    if (!jobData.applicationDeadline) {
+      errors.push('Application deadline is required');
+    } else {
+      const deadline = new Date(jobData.applicationDeadline);
+      if (deadline <= new Date()) {
+        errors.push('Application deadline must be in the future');
+      }
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors
+    };
   },
 
   // NEW: Generate mock AI response for development
@@ -686,7 +868,7 @@ export const useAuth = () => {
   };
 };
 
-// Hook for employer jobs
+// 🔄 UPDATED: Hook for employer jobs with enhanced error handling
 export const useEmployerJobs = () => {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -717,6 +899,13 @@ export const useEmployerJobs = () => {
     try {
       setLoading(true);
       setError(null);
+      
+      // Validate data before sending
+      const validation = apiUtils.validateJobData(jobData);
+      if (!validation.isValid) {
+        throw new Error(validation.errors.join(', '));
+      }
+      
       const response = await jobsAPI.createJob(jobData);
       if (response.success) {
         await fetchJobs(); // Refresh jobs list
