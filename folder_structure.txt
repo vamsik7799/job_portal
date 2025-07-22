@@ -1,5 +1,6 @@
 Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
-├── .env 
+├── .env
+├── FolderStructure.py
 ├── README.md
 ├── backend
 │   ├── .env
@@ -35,12 +36,6 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   ├── companies.js
 │   │   ├── dashboard.js
 │   │   ├── employer
-│   │   │   ├── ai.js
-│   │   │   ├── analytics.js
-│   │   │   ├── applications.js
-│   │   │   ├── auth.js
-│   │   │   ├── jobs.js
-│   │   │   └── profile.js
 │   │   ├── jobs.js
 │   │   ├── profile.js
 │   │   └── recommendations.js
@@ -50,7 +45,11 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   ├── googleAuth.js
 │   │   └── linkedinAuth.js
 │   └── utils
-│       └── jwt.js 
+│       └── jwt.js
+├── createFolderStructure.bat
+├── createFolderStructure.bat.bak
+├── folder_structure.txt
+├── folder_structure.txt.bak
 ├── package-lock.json
 ├── package.json
 ├── public

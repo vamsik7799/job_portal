@@ -181,7 +181,7 @@ export const jobsAPI = {
       const transformedData = {
         // Basic Information (required)
         title: jobData.title,
-        companyName: jobData.company || jobData.companyName, // Frontend uses 'company' field
+        companyName: jobData.companyName || jobData.companyName, // Frontend uses 'company' field
         
         // Location object (all fields required in your schema)
         location: {
