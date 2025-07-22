@@ -5,7 +5,7 @@ const jobSchema = new mongoose.Schema({
   // Company References - Matching your schema
   company: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User', // Assuming you have a Company model
+    ref: 'User',
     required: [true, 'Company reference is required'],
     index: true
   },

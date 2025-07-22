@@ -1,4 +1,4 @@
-// src/pages/PostJob.js - Enhanced with AI Features
+// src/pages/PostJob.js - Enhanced with AI Features - FIXED Company Name Issue
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ColorPalette from '../components/common/ColorPalette';
@@ -94,11 +94,11 @@ const PostJob = () => {
           setUser(parsedUser);
           setIsAuthenticated(true);
           
-          // Use actual company name from user profile, no hardcoded fallback
+          // 🔧 FIXED: Use actual user ID and company name from profile
           const companyName = parsedUser.companyName || '';
           setFormData(prev => ({
             ...prev,
-            company: parsedUser.companyId || 'user_company_id',
+            company: parsedUser.id, // ← FIXED: Use actual user ID (not companyId)
             companyName: companyName
           }));
         } else {
@@ -132,21 +132,21 @@ const PostJob = () => {
             companyName: company.name
           }));
         } else {
-          // Fallback to user profile company info without hardcoded values
+          // 🔧 FIXED: Use actual user ID and company name from profile
           const companyName = user.companyName || '';
           setFormData(prev => ({
             ...prev,
-            company: user.companyId || 'user_company_id',
+            company: user.id, // ← FIXED: Use actual user ID (not companyId)
             companyName: companyName
           }));
         }
       } catch (error) {
         console.error('Error loading company:', error);
-        // Fallback to user profile company info without hardcoded values
+        // 🔧 FIXED: Use actual user ID and company name from profile
         const companyName = user.companyName || '';
         setFormData(prev => ({
           ...prev,
-          company: user.companyId || 'user_company_id',
+          company: user.id, // ← FIXED: Use actual user ID (not companyId)
           companyName: companyName
         }));
       }
