@@ -1,11 +1,11 @@
-// backend/models/Job.js - Updated to match your existing schema
+// backend/models/Job.js  
 const mongoose = require('mongoose');
 
 const jobSchema = new mongoose.Schema({
   // Company References - Matching your schema
   company: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Company', // Assuming you have a Company model
+    ref: 'User', // Assuming you have a Company model
     required: [true, 'Company reference is required'],
     index: true
   },
