@@ -10,7 +10,6 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   └── database.js
 │   ├── controllers
 │   │   └── authController.js
-│   ├── data
 │   ├── middleware
 │   │   ├── auth.js
 │   │   └── employerAuth.js
@@ -50,9 +49,9 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   ├── aiService.js
 │   │   ├── googleAuth.js
 │   │   └── linkedinAuth.js
-│   ├── test-connection.js
 │   └── utils
 │       └── jwt.js 
+├── package-lock.json
 ├── package.json
 ├── public
 │   ├── assets

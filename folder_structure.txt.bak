@@ -11,17 +11,21 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   └── database.js
 │   ├── controllers
 │   │   └── authController.js
-│   ├── data
 │   ├── middleware
-│   │   └── auth.js
+│   │   ├── auth.js
+│   │   └── employerAuth.js
 │   ├── models
 │   │   ├── Application.js
+│   │   ├── Application_old.js
 │   │   ├── CompanyProfile.js
+│   │   ├── EmployerProfile.js
 │   │   ├── Job.js
 │   │   ├── JobApplication.js
+│   │   ├── Profile.js
 │   │   ├── SavedJob.js
 │   │   ├── User.js
-│   │   └── UserSession.js
+│   │   ├── UserSession.js
+│   │   └── employer.js
 │   ├── package-lock.json
 │   ├── package.json
 │   ├── routes
@@ -29,14 +33,23 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   ├── analytics.js
 │   │   ├── applications.js
 │   │   ├── auth.js
+│   │   ├── companies.js
+│   │   ├── dashboard.js
 │   │   ├── employer
-│   │   └── jobs.js
+│   │   │   ├── ai.js
+│   │   │   ├── analytics.js
+│   │   │   ├── applications.js
+│   │   │   ├── auth.js
+│   │   │   ├── jobs.js
+│   │   │   └── profile.js
+│   │   ├── jobs.js
+│   │   ├── profile.js
+│   │   └── recommendations.js
 │   ├── server.js
 │   ├── services
 │   │   ├── aiService.js
 │   │   ├── googleAuth.js
 │   │   └── linkedinAuth.js
-│   ├── test-connection.js
 │   └── utils
 │       └── jwt.js
 ├── createFolderStructure.bat
@@ -65,6 +78,8 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
     │   └── layout
     │       ├── Footer.js
     │       └── Header.js
+    ├── contexts
+    │   └── AuthContext.js
     ├── index.css
     ├── index.js
     ├── logo.svg
@@ -75,6 +90,7 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
     │   ├── Home.js
     │   ├── Home.js.bak
     │   ├── JobList.js
+    │   ├── JobSeekerDashboard copy.js
     │   ├── JobSeekerDashboard.js
     │   ├── Login.js
     │   ├── MyApplications.js
