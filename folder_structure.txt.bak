@@ -36,12 +36,6 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   ├── companies.js
 │   │   ├── dashboard.js
 │   │   ├── employer
-│   │   │   ├── ai.js
-│   │   │   ├── analytics.js
-│   │   │   ├── applications.js
-│   │   │   ├── auth.js
-│   │   │   ├── jobs.js
-│   │   │   └── profile.js
 │   │   ├── jobs.js
 │   │   ├── profile.js
 │   │   └── recommendations.js
@@ -73,11 +67,14 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
     ├── App.js
     ├── App.test.js
     ├── components
+    │   ├── LocationAutocomplete.js
     │   ├── common
     │   │   └── ColorPalette.js
     │   └── layout
     │       ├── Footer.js
     │       └── Header.js
+    ├── constants
+    │   └── jobPosting.js
     ├── contexts
     │   └── AuthContext.js
     ├── index.css

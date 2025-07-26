@@ -1,13 +1,15 @@
-// src/pages/PostJob.js - Enhanced with AI Features - FIXED Company Name Issue
+// src/pages/PostJob.js - Enhanced with Google Places Autocomplete
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ColorPalette from '../components/common/ColorPalette';
+import LocationAutocomplete from '../components/LocationAutocomplete';
 import * as api from '../services/api';
 import { 
   Building, MapPin, DollarSign, Clock, FileText, Users, Mail,
   Save, ArrowLeft, CheckCircle, AlertCircle, X, PlusCircle,
   Sparkles, Wand2, Target, TrendingUp, Eye, Lightbulb,
-  RefreshCw, Zap, Brain, BarChart3
+  RefreshCw, Zap, Brain, BarChart3, Edit3, Monitor, Bookmark,
+  Send, Calendar, Briefcase, Globe, Star, Timer, Shield
 } from 'lucide-react';
 
 const PostJob = () => {
@@ -27,6 +29,7 @@ const PostJob = () => {
     company: '',
     companyName: '',
     location: {
+      address: '', // NEW: Added for Google Places full address
       city: '',
       province: '',
       country: 'Canada',
@@ -55,10 +58,16 @@ const PostJob = () => {
 
   // UI State
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState('');
   const [newSkill, setNewSkill] = useState('');
   const [newBenefit, setNewBenefit] = useState('');
+  
+  // Preview and Draft States
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [actionType, setActionType] = useState(''); // 'post' or 'draft'
 
   // AI Features State
   const [aiLoading, setAiLoading] = useState({
@@ -79,8 +88,95 @@ const PostJob = () => {
   const [showAiPanel, setShowAiPanel] = useState(false);
   const [matchingPreview, setMatchingPreview] = useState(null);
 
+  // NEW: Location state for autocomplete
+  const [showLocationAutocomplete, setShowLocationAutocomplete] = useState(true);
+  const [locationInputValue, setLocationInputValue] = useState('');
+
+  // Dropdown Options
+  const industryOptions = [
+    'Technology', 'Finance', 'Healthcare', 'Education', 'Marketing',
+    'Manufacturing', 'Retail', 'Consulting', 'Media', 'Real Estate'
+  ];
+
+  const categoryOptions = [
+    'Software Development', 'Data Science', 'Design', 'Marketing',
+    'Sales', 'Finance', 'Human Resources', 'Operations', 'Customer Service'
+  ];
+
+  const jobTypeOptions = [
+    'Full-time', 'Part-time', 'Contract', 'Internship', 'Temporary'
+  ];
+
+  const provinceOptions = [
+    'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick',
+    'Newfoundland and Labrador', 'Northwest Territories', 'Nova Scotia',
+    'Nunavut', 'Ontario', 'Prince Edward Island', 'Quebec', 'Saskatchewan', 'Yukon'
+  ];
+
+  const countryOptions = [
+    'Canada', 'United States', 'United Kingdom', 'Australia', 'Germany', 'France'
+  ];
+
+  const currencyOptions = [
+    { value: 'CAD', label: 'CAD - Canadian Dollar' },
+    { value: 'USD', label: 'USD - US Dollar' },
+    { value: 'EUR', label: 'EUR - Euro' },
+    { value: 'GBP', label: 'GBP - British Pound' }
+  ];
+
+  const periodOptions = [
+    { value: 'yearly', label: 'Per Year' },
+    { value: 'monthly', label: 'Per Month' },
+    { value: 'hourly', label: 'Per Hour' }
+  ];
+
   // Dynamic Data
   const [companies, setCompanies] = useState([]);
+
+  // NEW: Handle location selection from Google Places Autocomplete
+  const handleLocationSelect = (locationData) => {
+    console.log('📍 Location selected:', locationData);
+    
+    setFormData(prev => ({
+      ...prev,
+      location: {
+        ...prev.location,
+        address: locationData.address || '',
+        city: locationData.city || '',
+        province: locationData.province || prev.location.province,
+        country: locationData.country || prev.location.country
+      }
+    }));
+
+    // Clear location-related errors
+    setErrors(prev => ({
+      ...prev,
+      'location.city': '',
+      'location.province': ''
+    }));
+
+    // Update the input display value
+    setLocationInputValue(locationData.address || '');
+    
+    // Show success feedback
+    console.log('✅ Location auto-filled:', {
+      city: locationData.city,
+      province: locationData.province,
+      country: locationData.country
+    });
+  };
+
+  // NEW: Toggle between autocomplete and manual entry
+  const toggleLocationMode = () => {
+    setShowLocationAutocomplete(!showLocationAutocomplete);
+    if (!showLocationAutocomplete) {
+      // Switching to autocomplete, clear manual entries
+      setLocationInputValue('');
+    } else {
+      // Switching to manual, keep current values
+      setLocationInputValue('');
+    }
+  };
 
   // Authentication Check
   useEffect(() => {
@@ -94,12 +190,18 @@ const PostJob = () => {
           setUser(parsedUser);
           setIsAuthenticated(true);
           
-          // 🔧 FIXED: Use actual user ID and company name from profile
+          // Use actual user ID and company name from profile
           const companyName = parsedUser.companyName || '';
+          // Auto-fill industry and category from user profile
+          const userIndustry = parsedUser.industry || parsedUser.companyIndustry || '';
+          const userCategory = parsedUser.category || parsedUser.jobCategory || '';
+          
           setFormData(prev => ({
             ...prev,
-            company: parsedUser.id, // ← FIXED: Use actual user ID (not companyId)
-            companyName: companyName
+            company: parsedUser.id,
+            companyName: companyName,
+            industry: userIndustry,
+            category: userCategory
           }));
         } else {
           setAuthError('Please login as employer to post jobs');
@@ -129,24 +231,25 @@ const PostJob = () => {
           setFormData(prev => ({
             ...prev,
             company: company._id,
-            companyName: company.name
+            companyName: company.name,
+            // Auto-fill from company profile
+            industry: company.industry || prev.industry,
+            category: company.primaryCategory || prev.category
           }));
         } else {
-          // 🔧 FIXED: Use actual user ID and company name from profile
           const companyName = user.companyName || '';
           setFormData(prev => ({
             ...prev,
-            company: user.id, // ← FIXED: Use actual user ID (not companyId)
+            company: user.id,
             companyName: companyName
           }));
         }
       } catch (error) {
         console.error('Error loading company:', error);
-        // 🔧 FIXED: Use actual user ID and company name from profile
         const companyName = user.companyName || '';
         setFormData(prev => ({
           ...prev,
-          company: user.id, // ← FIXED: Use actual user ID (not companyId)
+          company: user.id,
           companyName: companyName
         }));
       }
@@ -155,7 +258,7 @@ const PostJob = () => {
     loadCompanyData();
   }, [isAuthenticated, user]);
 
-  // AI Service Functions
+  // AI Service Functions (keeping existing logic)
   const callAiService = async (endpoint, data) => {
     try {
       const response = await fetch(`/api/employer/ai/${endpoint}`, {
@@ -178,7 +281,7 @@ const PostJob = () => {
     }
   };
 
-  // AI Feature: Generate Job Description
+  // AI Features (keeping existing logic intact)
   const generateJobDescription = async () => {
     if (!formData.title || !formData.companyName) {
       alert('Please enter job title and company name first');
@@ -211,7 +314,6 @@ const PostJob = () => {
     }
   };
 
-  // AI Feature: Generate Requirements
   const generateRequirements = async () => {
     if (!formData.title) {
       alert('Please enter job title first');
@@ -243,7 +345,6 @@ const PostJob = () => {
     }
   };
 
-  // AI Feature: Suggest Skills
   const suggestSkills = async () => {
     if (!formData.title) {
       alert('Please enter job title first');
@@ -274,7 +375,6 @@ const PostJob = () => {
     }
   };
 
-  // AI Feature: Suggest Salary Range
   const suggestSalary = async () => {
     if (!formData.title || !formData.location.city) {
       alert('Please enter job title and location first');
@@ -307,7 +407,6 @@ const PostJob = () => {
     }
   };
 
-  // AI Feature: Content Optimization Analysis
   const analyzeOptimization = async () => {
     if (!formData.description || !formData.requirements) {
       alert('Please fill in job description and requirements first');
@@ -340,7 +439,6 @@ const PostJob = () => {
     }
   };
 
-  // AI Feature: Matching Preview
   const generateMatchingPreview = async () => {
     if (!formData.title || !formData.skills.length) {
       alert('Please enter job title and at least one skill first');
@@ -365,7 +463,7 @@ const PostJob = () => {
     }
   };
 
-  // Apply AI Suggestion
+  // Apply AI Suggestion (keeping existing logic)
   const applySuggestion = (type, suggestion) => {
     switch (type) {
       case 'description':
@@ -397,7 +495,7 @@ const PostJob = () => {
     setShowAiPanel(false);
   };
 
-  // Handle Input Changes
+  // Handle Input Changes (keeping existing logic)
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     
@@ -417,12 +515,13 @@ const PostJob = () => {
       }));
     }
 
+    // Clear field-specific error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
   };
 
-  // Add/Remove Skills and Benefits
+  // Add/Remove Skills and Benefits (keeping existing logic)
   const addSkill = () => {
     if (newSkill.trim() && !formData.skills.includes(newSkill.trim())) {
       setFormData(prev => ({
@@ -457,7 +556,7 @@ const PostJob = () => {
     }));
   };
 
-  // Validation
+  // Validation (keeping existing logic)
   const validateForm = () => {
     console.log('🔍 Starting form validation...');
     console.log('Form data:', formData);
@@ -543,7 +642,7 @@ const PostJob = () => {
     if (formData.applicationDeadline) {
       const deadline = new Date(formData.applicationDeadline);
       const today = new Date();
-      today.setHours(0, 0, 0, 0); // Reset time to start of day
+      today.setHours(0, 0, 0, 0);
       if (deadline <= today) {
         newErrors.applicationDeadline = 'Application deadline must be in the future';
         console.log('❌ Validation failed: deadline in past');
@@ -559,35 +658,69 @@ const PostJob = () => {
     return isValid;
   };
 
-  // Submit Handler
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  // Handle Save as Draft
+  const handleSaveAsDraft = async () => {
+    setIsSavingDraft(true);
     
-    console.log('=== FORM SUBMISSION STARTED ===');
-    setErrors({});
-    
-    const isValid = validateForm();
-    if (!isValid) {
-      console.log('❌ Form validation failed, highlighting field errors');
-      
-      // Simple message without listing fields - individual fields will show their own errors
-      setErrors(prev => ({
-        ...prev,
-        submit: 'Please check the highlighted fields below and correct any errors.'
-      }));
-      
-      // Scroll to first error field
-      setTimeout(() => {
-        const firstErrorField = document.querySelector('input[style*="border-color: rgb(239, 68, 68)"], textarea[style*="border-color: rgb(239, 68, 68)"]');
-        if (firstErrorField) {
-          firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          firstErrorField.focus();
-        }
-      }, 100);
-      
-      return;
-    }
+    try {
+      const draftData = {
+        ...formData,
+        status: 'draft'
+      };
 
+      const response = await api.jobsAPI.createJob(draftData);
+
+      if (response && response.success) {
+        setSuccessMessage(`Job "${formData.title}" saved as draft successfully!`);
+        setTimeout(() => {
+          navigate('/employer-dashboard');
+        }, 2000);
+      } else {
+        throw new Error(response?.message || 'Failed to save draft');
+      }
+    } catch (error) {
+      console.error('❌ Error saving draft:', error);
+      setErrors({ 
+        submit: `Failed to save draft: ${error.message}` 
+      });
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+
+  // Handle action confirmation
+  const handleActionConfirm = (action) => {
+    setActionType(action);
+    if (action === 'post') {
+      const isValid = validateForm();
+      if (!isValid) {
+        console.log('❌ Form validation failed, highlighting field errors');
+        setTimeout(() => {
+          const firstErrorField = document.querySelector('input[style*="border-color: rgb(239, 68, 68)"], textarea[style*="border-color: rgb(239, 68, 68)"], select[style*="border-color: rgb(239, 68, 68)"]');
+          if (firstErrorField) {
+            firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            firstErrorField.focus();
+          }
+        }, 100);
+        return;
+      }
+    }
+    setShowConfirmDialog(true);
+  };
+
+  // Execute final action
+  const executeAction = async () => {
+    setShowConfirmDialog(false);
+    
+    if (actionType === 'post') {
+      await handleSubmit();
+    } else if (actionType === 'draft') {
+      await handleSaveAsDraft();
+    }
+  };
+
+  // Submit Handler (modified for confirmation flow)
+  const handleSubmit = async () => {
     setIsSubmitting(true);
     
     try {
@@ -614,6 +747,183 @@ const PostJob = () => {
       setIsSubmitting(false);
     }
   };
+
+  // Job Preview Component (keeping existing logic)
+  const JobPreview = () => (
+    <div className="space-y-6">
+      {/* Job Header */}
+      <div className="border-b pb-6" style={{ borderColor: ColorPalette.gray200 }}>
+        <div className="flex items-start justify-between mb-4">
+          <div className="flex-1">
+            <div className="flex items-center gap-3 mb-2">
+              <h1 className="text-2xl font-bold" style={{ color: ColorPalette.text }}>
+                {formData.title || 'Job Title'}
+              </h1>
+              {formData.isUrgent && (
+                <span className="px-2 py-1 rounded-full text-xs font-medium" style={{
+                  backgroundColor: ColorPalette.error + '20',
+                  color: ColorPalette.error
+                }}>
+                  🚨 Urgent
+                </span>
+              )}
+              {formData.isFeatured && (
+                <span className="px-2 py-1 rounded-full text-xs font-medium" style={{
+                  backgroundColor: ColorPalette.warning + '20',
+                  color: ColorPalette.warning
+                }}>
+                  ⭐ Featured
+                </span>
+              )}
+            </div>
+            
+            <div className="flex items-center gap-4 text-sm mb-3" style={{ color: ColorPalette.gray600 }}>
+              <div className="flex items-center gap-1">
+                <Building className="h-4 w-4" />
+                <span>{formData.companyName || 'Company Name'}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <MapPin className="h-4 w-4" />
+                <span>
+                  {formData.location.city && formData.location.province 
+                    ? `${formData.location.city}, ${formData.location.province}`
+                    : 'Location'}
+                  {formData.location.isRemote && ' (Remote)'}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Clock className="h-4 w-4" />
+                <span>{formData.jobType}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4 text-sm" style={{ color: ColorPalette.gray600 }}>
+              <div className="flex items-center gap-1">
+                <DollarSign className="h-4 w-4" />
+                <span>
+                  {formData.salary.min && formData.salary.max
+                    ? `$${parseInt(formData.salary.min).toLocaleString()} - $${parseInt(formData.salary.max).toLocaleString()} ${formData.salary.currency} ${formData.salary.period}`
+                    : 'Salary range'
+                  }
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Timer className="h-4 w-4" />
+                <span>
+                  {formData.experience.min !== '' && formData.experience.max !== ''
+                    ? `${formData.experience.min}-${formData.experience.max} years exp`
+                    : 'Experience required'
+                  }
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="text-right">
+            <div className="text-sm" style={{ color: ColorPalette.gray500 }}>
+              Application Deadline
+            </div>
+            <div className="font-medium" style={{ color: ColorPalette.text }}>
+              {formData.applicationDeadline 
+                ? new Date(formData.applicationDeadline).toLocaleDateString()
+                : 'Not set'
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Job Description */}
+      <div>
+        <h3 className="text-lg font-semibold mb-3" style={{ color: ColorPalette.text }}>
+          Job Description
+        </h3>
+        <div className="prose max-w-none" style={{ color: ColorPalette.gray700 }}>
+          {formData.description ? (
+            <div style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }}>
+              {formData.description}
+            </div>
+          ) : (
+            <p style={{ color: ColorPalette.gray400 }}>No description provided</p>
+          )}
+        </div>
+      </div>
+
+      {/* Requirements */}
+      <div>
+        <h3 className="text-lg font-semibold mb-3" style={{ color: ColorPalette.text }}>
+          Requirements
+        </h3>
+        <div className="prose max-w-none" style={{ color: ColorPalette.gray700 }}>
+          {formData.requirements ? (
+            <div style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }}>
+              {formData.requirements}
+            </div>
+          ) : (
+            <p style={{ color: ColorPalette.gray400 }}>No requirements specified</p>
+          )}
+        </div>
+      </div>
+
+      {/* Skills */}
+      {formData.skills.length > 0 && (
+        <div>
+          <h3 className="text-lg font-semibold mb-3" style={{ color: ColorPalette.text }}>
+            Required Skills
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {formData.skills.map((skill, index) => (
+              <span
+                key={index}
+                className="px-3 py-1 rounded-full text-sm font-medium"
+                style={{
+                  backgroundColor: ColorPalette.primary + '20',
+                  color: ColorPalette.primary
+                }}
+              >
+                {skill}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Benefits */}
+      {formData.benefits.length > 0 && (
+        <div>
+          <h3 className="text-lg font-semibold mb-3" style={{ color: ColorPalette.text }}>
+            Benefits & Perks
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {formData.benefits.map((benefit, index) => (
+              <span
+                key={index}
+                className="px-3 py-1 rounded-full text-sm font-medium"
+                style={{
+                  backgroundColor: ColorPalette.success + '20',
+                  color: ColorPalette.success
+                }}
+              >
+                {benefit}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Additional Info */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t" style={{ borderColor: ColorPalette.gray200 }}>
+        <div>
+          <h4 className="font-medium mb-2" style={{ color: ColorPalette.text }}>Industry</h4>
+          <p style={{ color: ColorPalette.gray600 }}>{formData.industry || 'Not specified'}</p>
+        </div>
+        <div>
+          <h4 className="font-medium mb-2" style={{ color: ColorPalette.text }}>Category</h4>
+          <p style={{ color: ColorPalette.gray600 }}>{formData.category || 'Not specified'}</p>
+        </div>
+      </div>
+    </div>
+  );
 
   // Loading State
   if (loading) {
@@ -663,12 +973,27 @@ const PostJob = () => {
     <div className="min-h-screen py-8" style={{ backgroundColor: ColorPalette.gray50 }}>
       <div className="max-w-6xl mx-auto px-4">
         
-        {/* Header with AI Toggle */}
+        {/* Header with AI Toggle and Preview Toggle */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-4 mb-4">
             <h1 className="text-3xl font-bold" style={{ color: ColorPalette.text }}>
-              Post a New Job
+              {isPreviewMode ? 'Job Preview' : 'Post a New Job'}
             </h1>
+            
+            {/* Preview Toggle */}
+            <button
+              onClick={() => setIsPreviewMode(!isPreviewMode)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all hover:scale-105"
+              style={{
+                backgroundColor: isPreviewMode ? ColorPalette.secondary : ColorPalette.background,
+                color: isPreviewMode ? ColorPalette.background : ColorPalette.secondary,
+                border: `2px solid ${ColorPalette.secondary}`
+              }}
+            >
+              {isPreviewMode ? <Edit3 className="h-5 w-5" /> : <Monitor className="h-5 w-5" />}
+              {isPreviewMode ? 'Edit Mode' : 'Preview'}
+            </button>
+
             <button
               onClick={() => setShowAiPanel(!showAiPanel)}
               className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all hover:scale-105"
@@ -683,14 +1008,69 @@ const PostJob = () => {
             </button>
           </div>
           <p style={{ color: ColorPalette.gray600 }}>
-            Create a job posting to attract qualified candidates with AI-powered assistance
+            {isPreviewMode 
+              ? 'Review how your job posting will appear to candidates'
+              : 'Create a job posting to attract qualified candidates with AI-powered assistance'
+            }
           </p>
         </div>
+
+        {/* Confirmation Dialog */}
+        {showConfirmDialog && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="rounded-xl shadow-xl border p-6 max-w-md w-full mx-4" style={{ 
+              backgroundColor: ColorPalette.background 
+            }}>
+              <div className="flex items-center gap-3 mb-4">
+                {actionType === 'post' ? (
+                  <Send className="h-6 w-6" style={{ color: ColorPalette.primary }} />
+                ) : (
+                  <Bookmark className="h-6 w-6" style={{ color: ColorPalette.secondary }} />
+                )}
+                <h3 className="text-lg font-semibold" style={{ color: ColorPalette.text }}>
+                  {actionType === 'post' ? 'Confirm Job Posting' : 'Save as Draft'}
+                </h3>
+              </div>
+              
+              <p className="mb-6" style={{ color: ColorPalette.gray600 }}>
+                {actionType === 'post' 
+                  ? `Are you ready to publish "${formData.title}"? This will make it visible to job seekers immediately.`
+                  : `Save "${formData.title}" as a draft? You can edit and publish it later.`
+                }
+              </p>
+              
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={() => setShowConfirmDialog(false)}
+                  className="px-4 py-2 border rounded-lg font-medium transition-all hover:scale-105"
+                  style={{
+                    borderColor: ColorPalette.gray300,
+                    color: ColorPalette.gray700,
+                    backgroundColor: ColorPalette.background
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={executeAction}
+                  disabled={isSubmitting || isSavingDraft}
+                  className="px-6 py-2 rounded-lg font-medium transition-all hover:scale-105 disabled:opacity-50"
+                  style={{
+                    backgroundColor: actionType === 'post' ? ColorPalette.primary : ColorPalette.secondary,
+                    color: ColorPalette.background
+                  }}
+                >
+                  {actionType === 'post' ? 'Publish Job' : 'Save Draft'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           
           {/* AI Assistant Panel */}
-          {showAiPanel && (
+          {showAiPanel && !isPreviewMode && (
             <div className="lg:col-span-1 order-first lg:order-last">
               <div className="sticky top-8 rounded-xl shadow-lg border p-6" style={{ 
                 backgroundColor: ColorPalette.background,
@@ -869,8 +1249,8 @@ const PostJob = () => {
             </div>
           )}
 
-          {/* Main Form Area */}
-          <div className={showAiPanel ? "lg:col-span-3" : "lg:col-span-4"}>
+          {/* Main Content Area */}
+          <div className={showAiPanel && !isPreviewMode ? "lg:col-span-3" : "lg:col-span-4"}>
             
             {/* Employer Details Section */}
             {user && (
@@ -963,7 +1343,7 @@ const PostJob = () => {
               </div>
             )}
 
-            {/* Success/Error Messages */}
+            {/* Success Message */}
             {successMessage && (
               <div className="mb-6 p-4 border rounded-lg flex items-center gap-2" style={{
                 backgroundColor: `${ColorPalette.success}20`,
@@ -975,736 +1355,973 @@ const PostJob = () => {
               </div>
             )}
 
-            {errors.submit && (
-              <div className="mb-6 p-4 border rounded-lg flex items-center gap-2" style={{
-                backgroundColor: `${ColorPalette.error}20`,
-                borderColor: ColorPalette.error,
-                color: ColorPalette.error
-              }}>
-                <AlertCircle className="h-5 w-5" />
-                <span>{errors.submit}</span>
-              </div>
-            )}
-
-            {/* Main Form */}
+            {/* Main Content */}
             <div className="rounded-xl shadow-lg border p-8" style={{ backgroundColor: ColorPalette.background }}>
               
-              <form onSubmit={handleSubmit} className="space-y-6">
-                
-                {/* Basic Information */}
-                <div className="space-y-6">
-                  <h2 className="text-xl font-semibold flex items-center gap-2" style={{ color: ColorPalette.text }}>
-                    <Building className="h-5 w-5" style={{ color: ColorPalette.primary }} />
-                    Basic Information
-                  </h2>
+              {/* Conditional rendering based on preview mode */}
+              {isPreviewMode ? (
+                <JobPreview />
+              ) : (
+                <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
                   
-                  {/* Job Title with AI hint */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="block text-sm font-medium" style={{ color: ColorPalette.gray700 }}>
-                        Job Title *
-                      </label>
-                      {showAiPanel && (
-                        <div className="flex items-center gap-1 text-xs" style={{ color: ColorPalette.primary }}>
-                          <Lightbulb className="h-3 w-3" />
-                          <span>AI can help generate content once title is entered</span>
+                  {/* Basic Information */}
+                  <div className="space-y-6">
+                    <h2 className="text-xl font-semibold flex items-center gap-2" style={{ color: ColorPalette.text }}>
+                      <Building className="h-5 w-5" style={{ color: ColorPalette.primary }} />
+                      Basic Information
+                    </h2>
+                    
+                    {/* Job Title with AI hint */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-sm font-medium" style={{ color: ColorPalette.gray700 }}>
+                          Job Title *
+                        </label>
+                        {showAiPanel && (
+                          <div className="flex items-center gap-1 text-xs" style={{ color: ColorPalette.primary }}>
+                            <Lightbulb className="h-3 w-3" />
+                            <span>AI can help generate content once title is entered</span>
+                          </div>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        name="title"
+                        value={formData.title}
+                        onChange={handleChange}
+                        placeholder="e.g. Senior Software Engineer"
+                        className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-300"
+                        style={{
+                          borderColor: errors.title ? '#ef4444' : ColorPalette.gray300,
+                          backgroundColor: ColorPalette.background,
+                          color: ColorPalette.text,
+                          boxShadow: errors.title ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
+                        }}
+                      />
+                      {errors.title && (
+                        <div style={{
+                          marginTop: '6px',
+                          padding: '8px 12px',
+                          backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                          border: '1px solid rgba(239, 68, 68, 0.3)',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          color: '#dc2626',
+                          lineHeight: '1.4'
+                        }}>
+                          <strong>Job title required!</strong>
+                          <span style={{ 
+                            color: '#374151', 
+                            fontWeight: 'normal',
+                            fontStyle: 'italic' 
+                          }}>
+                            {' '}Example: Senior Software Engineer
+                          </span>
                         </div>
                       )}
                     </div>
-                    <input
-                      type="text"
-                      name="title"
-                      value={formData.title}
-                      onChange={handleChange}
-                      placeholder="e.g. Senior Software Engineer"
-                      className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors"
-                      style={{
-                        borderColor: errors.title ? ColorPalette.error : ColorPalette.gray300,
-                        backgroundColor: errors.title ? `${ColorPalette.error}05` : ColorPalette.background,
-                        color: ColorPalette.text,
-                        focusRingColor: errors.title ? ColorPalette.error : ColorPalette.primary
-                      }}
-                    />
-                    {errors.title && (
-                      <p className="text-sm mt-2 font-medium flex items-center gap-1" style={{ color: ColorPalette.error }}>
-                        <AlertCircle className="h-4 w-4" />
-                        {errors.title}
+
+                    {/* Company Display */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                        Company
+                      </label>
+                      <div className="w-full px-4 py-3 border rounded-lg" style={{
+                        borderColor: ColorPalette.gray300,
+                        backgroundColor: ColorPalette.gray50,
+                        color: ColorPalette.text
+                      }}>
+                        <div className="flex items-center gap-2">
+                          <Building className="h-4 w-4" style={{ color: ColorPalette.primary }} />
+                          <span className="font-medium">
+                            {formData.companyName || 'Company name not provided'}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-xs mt-1" style={{ color: ColorPalette.gray500 }}>
+                        Company information is automatically filled from your profile
                       </p>
-                    )}
-                  </div>
-
-                  {/* Company Display */}
-                  <div>
-                    <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                      Company
-                    </label>
-                    <div className="w-full px-4 py-3 border rounded-lg" style={{
-                      borderColor: ColorPalette.gray300,
-                      backgroundColor: ColorPalette.gray50,
-                      color: ColorPalette.text
-                    }}>
-                      <div className="flex items-center gap-2">
-                        <Building className="h-4 w-4" style={{ color: ColorPalette.primary }} />
-                        <span className="font-medium">
-                          {formData.companyName || 'Company name not provided'}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="text-xs mt-1" style={{ color: ColorPalette.gray500 }}>
-                      Company information is automatically filled from your profile
-                    </p>
-                  </div>
-
-                  {/* Location */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                        City *
-                      </label>
-                      <input
-                        type="text"
-                        name="location.city"
-                        value={formData.location.city}
-                        onChange={handleChange}
-                        placeholder="e.g. Toronto"
-                        className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2"
-                        style={{
-                          borderColor: errors['location.city'] ? ColorPalette.error : ColorPalette.gray300,
-                          backgroundColor: ColorPalette.background,
-                          color: ColorPalette.text
-                        }}
-                      />
-                      {errors['location.city'] && <p className="text-sm mt-1" style={{ color: ColorPalette.error }}>{errors['location.city']}</p>}
                     </div>
 
-                    <div>
-                      <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                        Province *
-                      </label>
-                      <input
-                        type="text"
-                        name="location.province"
-                        value={formData.location.province}
-                        onChange={handleChange}
-                        placeholder="e.g. Ontario"
-                        className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2"
-                        style={{
-                          borderColor: errors['location.province'] ? ColorPalette.error : ColorPalette.gray300,
-                          backgroundColor: ColorPalette.background,
-                          color: ColorPalette.text
-                        }}
-                      />
-                      {errors['location.province'] && <p className="text-sm mt-1" style={{ color: ColorPalette.error }}>{errors['location.province']}</p>}
-                    </div>
-                  </div>
-
-                  {/* Remote Work */}
-                  <div>
-                    <label className="flex items-center gap-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        name="location.isRemote"
-                        checked={formData.location.isRemote}
-                        onChange={handleChange}
-                        className="w-5 h-5"
-                        style={{ accentColor: ColorPalette.primary }}
-                      />
-                      <span style={{ color: ColorPalette.text }}>This is a remote-friendly position</span>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Job Details */}
-                <div className="space-y-6">
-                  <h2 className="text-xl font-semibold flex items-center gap-2" style={{ color: ColorPalette.text }}>
-                    <FileText className="h-5 w-5" style={{ color: ColorPalette.primary }} />
-                    Job Details
-                  </h2>
-
-                  {/* Job Type and Industry */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                        Job Type *
-                      </label>
-                      <select
-                        name="jobType"
-                        value={formData.jobType}
-                        onChange={handleChange}
-                        className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2"
-                        style={{
-                          borderColor: ColorPalette.gray300,
-                          backgroundColor: ColorPalette.background,
-                          color: ColorPalette.text
-                        }}
-                      >
-                        <option value="Full-time">Full-time</option>
-                        <option value="Part-time">Part-time</option>
-                        <option value="Contract">Contract</option>
-                        <option value="Internship">Internship</option>
-                        <option value="Temporary">Temporary</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                        Industry *
-                      </label>
-                      <input
-                        type="text"
-                        name="industry"
-                        value={formData.industry}
-                        onChange={handleChange}
-                        placeholder="e.g. Technology"
-                        className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors"
-                        style={{
-                          borderColor: errors.industry ? ColorPalette.error : ColorPalette.gray300,
-                          backgroundColor: errors.industry ? `${ColorPalette.error}05` : ColorPalette.background,
-                          color: ColorPalette.text,
-                          focusRingColor: errors.industry ? ColorPalette.error : ColorPalette.primary
-                        }}
-                      />
-                      {errors.industry && (
-                        <p className="text-sm mt-2 font-medium flex items-center gap-1" style={{ color: ColorPalette.error }}>
-                          <AlertCircle className="h-4 w-4" />
-                          {errors.industry}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Category and Deadline */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                        Category *
-                      </label>
-                      <input
-                        type="text"
-                        name="category"
-                        value={formData.category}
-                        onChange={handleChange}
-                        placeholder="e.g. Software Development"
-                        className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors"
-                        style={{
-                          borderColor: errors.category ? ColorPalette.error : ColorPalette.gray300,
-                          backgroundColor: errors.category ? `${ColorPalette.error}05` : ColorPalette.background,
-                          color: ColorPalette.text,
-                          focusRingColor: errors.category ? ColorPalette.error : ColorPalette.primary
-                        }}
-                      />
-                      {errors.category && (
-                        <p className="text-sm mt-2 font-medium flex items-center gap-1" style={{ color: ColorPalette.error }}>
-                          <AlertCircle className="h-4 w-4" />
-                          {errors.category}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                        Application Deadline *
-                      </label>
-                      <input
-                        type="date"
-                        name="applicationDeadline"
-                        value={formData.applicationDeadline}
-                        onChange={handleChange}
-                        min={new Date().toISOString().split('T')[0]}
-                        className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors"
-                        style={{
-                          borderColor: errors.applicationDeadline ? ColorPalette.error : ColorPalette.gray300,
-                          backgroundColor: errors.applicationDeadline ? `${ColorPalette.error}05` : ColorPalette.background,
-                          color: ColorPalette.text,
-                          focusRingColor: errors.applicationDeadline ? ColorPalette.error : ColorPalette.primary
-                        }}
-                      />
-                      {errors.applicationDeadline && (
-                        <p className="text-sm mt-2 font-medium flex items-center gap-1" style={{ color: ColorPalette.error }}>
-                          <AlertCircle className="h-4 w-4" />
-                          {errors.applicationDeadline}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Salary with AI suggestion hint */}
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-lg font-semibold flex items-center gap-2" style={{ color: ColorPalette.text }}>
-                        <DollarSign className="h-5 w-5" style={{ color: ColorPalette.primary }} />
-                        Salary Range *
-                      </h3>
-                      {showAiPanel && formData.title && formData.location.city && (
+                    {/* ENHANCED: Location with Google Places Autocomplete */}
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <label className="block text-sm font-medium" style={{ color: ColorPalette.gray700 }}>
+                          Job Location *
+                        </label>
                         <button
                           type="button"
-                          onClick={suggestSalary}
-                          disabled={aiLoading.salary}
-                          className="flex items-center gap-1 text-xs px-2 py-1 rounded transition-all hover:scale-105"
-                          style={{
-                            backgroundColor: ColorPalette.warning + '20',
-                            color: ColorPalette.warning
-                          }}
-                        >
-                          {aiLoading.salary ? (
-                            <RefreshCw className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Zap className="h-3 w-3" />
-                          )}
-                          <span>AI Suggest</span>
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                          Min Salary *
-                        </label>
-                        <input
-                          type="number"
-                          name="salary.min"
-                          value={formData.salary.min}
-                          onChange={handleChange}
-                          placeholder="50000"
-                          className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors"
-                          style={{
-                            borderColor: errors['salary.min'] ? ColorPalette.error : ColorPalette.gray300,
-                            backgroundColor: errors['salary.min'] ? `${ColorPalette.error}05` : ColorPalette.background,
-                            color: ColorPalette.text,
-                            focusRingColor: errors['salary.min'] ? ColorPalette.error : ColorPalette.primary
-                          }}
-                        />
-                        {errors['salary.min'] && (
-                          <p className="text-sm mt-2 font-medium flex items-center gap-1" style={{ color: ColorPalette.error }}>
-                            <AlertCircle className="h-4 w-4" />
-                            {errors['salary.min']}
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                          Max Salary *
-                        </label>
-                        <input
-                          type="number"
-                          name="salary.max"
-                          value={formData.salary.max}
-                          onChange={handleChange}
-                          placeholder="80000"
-                          className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors"
-                          style={{
-                            borderColor: errors['salary.max'] ? ColorPalette.error : ColorPalette.gray300,
-                            backgroundColor: errors['salary.max'] ? `${ColorPalette.error}05` : ColorPalette.background,
-                            color: ColorPalette.text,
-                            focusRingColor: errors['salary.max'] ? ColorPalette.error : ColorPalette.primary
-                          }}
-                        />
-                        {errors['salary.max'] && (
-                          <p className="text-sm mt-2 font-medium flex items-center gap-1" style={{ color: ColorPalette.error }}>
-                            <AlertCircle className="h-4 w-4" />
-                            {errors['salary.max']}
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                          Currency
-                        </label>
-                        <select
-                          name="salary.currency"
-                          value={formData.salary.currency}
-                          onChange={handleChange}
-                          className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2"
-                          style={{
-                            borderColor: ColorPalette.gray300,
-                            backgroundColor: ColorPalette.background,
-                            color: ColorPalette.text
-                          }}
-                        >
-                          <option value="CAD">CAD</option>
-                          <option value="USD">USD</option>
-                          <option value="EUR">EUR</option>
-                          <option value="GBP">GBP</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                          Period
-                        </label>
-                        <select
-                          name="salary.period"
-                          value={formData.salary.period}
-                          onChange={handleChange}
-                          className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2"
-                          style={{
-                            borderColor: ColorPalette.gray300,
-                            backgroundColor: ColorPalette.background,
-                            color: ColorPalette.text
-                          }}
-                        >
-                          <option value="yearly">Per Year</option>
-                          <option value="monthly">Per Month</option>
-                          <option value="hourly">Per Hour</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Experience */}
-                  <div>
-                    <h3 className="text-lg font-semibold mb-3 flex items-center gap-2" style={{ color: ColorPalette.text }}>
-                      <Clock className="h-5 w-5" style={{ color: ColorPalette.primary }} />
-                      Experience Required *
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                          Minimum Years *
-                        </label>
-                        <input
-                          type="number"
-                          name="experience.min"
-                          value={formData.experience.min}
-                          onChange={handleChange}
-                          placeholder="0"
-                          min="0"
-                          className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors"
-                          style={{
-                            borderColor: errors['experience.min'] ? ColorPalette.error : ColorPalette.gray300,
-                            backgroundColor: errors['experience.min'] ? `${ColorPalette.error}05` : ColorPalette.background,
-                            color: ColorPalette.text,
-                            focusRingColor: errors['experience.min'] ? ColorPalette.error : ColorPalette.primary
-                          }}
-                        />
-                        {errors['experience.min'] && (
-                          <p className="text-sm mt-2 font-medium flex items-center gap-1" style={{ color: ColorPalette.error }}>
-                            <AlertCircle className="h-4 w-4" />
-                            {errors['experience.min']}
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                          Maximum Years *
-                        </label>
-                        <input
-                          type="number"
-                          name="experience.max"
-                          value={formData.experience.max}
-                          onChange={handleChange}
-                          placeholder="5"
-                          min="0"
-                          className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors"
-                          style={{
-                            borderColor: errors['experience.max'] ? ColorPalette.error : ColorPalette.gray300,
-                            backgroundColor: errors['experience.max'] ? `${ColorPalette.error}05` : ColorPalette.background,
-                            color: ColorPalette.text,
-                            focusRingColor: errors['experience.max'] ? ColorPalette.error : ColorPalette.primary
-                          }}
-                        />
-                        {errors['experience.max'] && (
-                          <p className="text-sm mt-2 font-medium flex items-center gap-1" style={{ color: ColorPalette.error }}>
-                            <AlertCircle className="h-4 w-4" />
-                            {errors['experience.max']}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Job Content with AI assistance */}
-                <div className="space-y-6">
-                  <h2 className="text-xl font-semibold" style={{ color: ColorPalette.text }}>
-                    Job Content
-                  </h2>
-
-                  {/* Description with AI generation */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="block text-sm font-medium" style={{ color: ColorPalette.gray700 }}>
-                        Job Description *
-                      </label>
-                      {showAiPanel && formData.title && (
-                        <button
-                          type="button"
-                          onClick={generateJobDescription}
-                          disabled={aiLoading.description}
+                          onClick={toggleLocationMode}
                           className="flex items-center gap-1 text-xs px-2 py-1 rounded transition-all hover:scale-105"
                           style={{
                             backgroundColor: ColorPalette.primary + '20',
                             color: ColorPalette.primary
                           }}
                         >
-                          {aiLoading.description ? (
-                            <RefreshCw className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Wand2 className="h-3 w-3" />
-                          )}
-                          <span>AI Generate</span>
+                          <Globe className="h-3 w-3" />
+                          {showLocationAutocomplete ? 'Manual Entry' : 'Use Autocomplete'}
                         </button>
+                      </div>
+
+                      {showLocationAutocomplete ? (
+                        <>
+                          {/* Google Places Autocomplete */}
+                          <div>
+                            <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                              Search Location
+                            </label>
+                            <div className="relative">
+                              <LocationAutocomplete
+                                onSelect={handleLocationSelect}
+                                defaultValue={locationInputValue}
+                              />
+                              <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                                <MapPin className="h-4 w-4" style={{ color: ColorPalette.gray400 }} />
+                              </div>
+                            </div>
+                            <p className="text-xs mt-1" style={{ color: ColorPalette.gray500 }}>
+                              Start typing to search for locations with Google Places
+                            </p>
+                          </div>
+
+                          {/* Display Selected Location */}
+                          {(formData.location.city || formData.location.province || formData.location.country) && (
+                            <div className="p-4 rounded-lg border" style={{
+                              backgroundColor: ColorPalette.success + '10',
+                              borderColor: ColorPalette.success + '20'
+                            }}>
+                              <div className="flex items-center gap-2 mb-2">
+                                <CheckCircle className="h-4 w-4" style={{ color: ColorPalette.success }} />
+                                <span className="text-sm font-medium" style={{ color: ColorPalette.success }}>
+                                  Location Selected
+                                </span>
+                              </div>
+                              <div className="text-sm" style={{ color: ColorPalette.gray700 }}>
+                                <div><strong>City:</strong> {formData.location.city || 'Not selected'}</div>
+                                <div><strong>Province:</strong> {formData.location.province || 'Not selected'}</div>
+                                <div><strong>Country:</strong> {formData.location.country || 'Not selected'}</div>
+                                {formData.location.address && (
+                                  <div><strong>Full Address:</strong> {formData.location.address}</div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        /* Manual Location Entry */
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div>
+                            <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                              City *
+                            </label>
+                            <input
+                              type="text"
+                              name="location.city"
+                              value={formData.location.city}
+                              onChange={handleChange}
+                              placeholder="e.g. Toronto"
+                              className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-300"
+                              style={{
+                                borderColor: errors['location.city'] ? '#ef4444' : ColorPalette.gray300,
+                                backgroundColor: ColorPalette.background,
+                                color: ColorPalette.text,
+                                boxShadow: errors['location.city'] ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
+                              }}
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                              Province *
+                            </label>
+                            <select
+                              name="location.province"
+                              value={formData.location.province}
+                              onChange={handleChange}
+                              className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-300"
+                              style={{
+                                borderColor: errors['location.province'] ? '#ef4444' : ColorPalette.gray300,
+                                backgroundColor: ColorPalette.background,
+                                color: ColorPalette.text,
+                                boxShadow: errors['location.province'] ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
+                              }}
+                            >
+                              <option value="">Select Province</option>
+                              {provinceOptions.map(province => (
+                                <option key={province} value={province}>{province}</option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                              Country
+                            </label>
+                            <select
+                              name="location.country"
+                              value={formData.location.country}
+                              onChange={handleChange}
+                              className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2"
+                              style={{
+                                borderColor: ColorPalette.gray300,
+                                backgroundColor: ColorPalette.background,
+                                color: ColorPalette.text
+                              }}
+                            >
+                              {countryOptions.map(country => (
+                                <option key={country} value={country}>{country}</option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
                       )}
+
+                      {/* Location Validation Errors */}
+                      {(errors['location.city'] || errors['location.province']) && (
+                        <div style={{
+                          marginTop: '6px',
+                          padding: '8px 12px',
+                          backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                          border: '1px solid rgba(239, 68, 68, 0.3)',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          color: '#dc2626',
+                          lineHeight: '1.4'
+                        }}>
+                          <strong>Location required!</strong>
+                          <div style={{ marginTop: '4px' }}>
+                            {errors['location.city'] && (
+                              <div>• City is required</div>
+                            )}
+                            {errors['location.province'] && (
+                              <div>• Province is required</div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Remote Work */}
+                      <div>
+                        <label className="flex items-center gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            name="location.isRemote"
+                            checked={formData.location.isRemote}
+                            onChange={handleChange}
+                            className="w-5 h-5"
+                            style={{ accentColor: ColorPalette.primary }}
+                          />
+                          <span style={{ color: ColorPalette.text }}>This is a remote-friendly position</span>
+                        </label>
+                      </div>
                     </div>
-                    <textarea
-                      name="description"
-                      value={formData.description}
-                      onChange={handleChange}
-                      placeholder="Describe the role, responsibilities, and what makes this position exciting..."
-                      rows="6"
-                      className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 resize-none transition-colors"
-                      style={{
-                        borderColor: errors.description ? ColorPalette.error : ColorPalette.gray300,
-                        backgroundColor: errors.description ? `${ColorPalette.error}05` : ColorPalette.background,
-                        color: ColorPalette.text,
-                        focusRingColor: errors.description ? ColorPalette.error : ColorPalette.primary
-                      }}
-                    />
-                    {errors.description && (
-                      <p className="text-sm mt-2 font-medium flex items-center gap-1" style={{ color: ColorPalette.error }}>
-                        <AlertCircle className="h-4 w-4" />
-                        {errors.description}
-                      </p>
-                    )}
                   </div>
 
-                  {/* Requirements with AI generation */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="block text-sm font-medium" style={{ color: ColorPalette.gray700 }}>
-                        Requirements *
-                      </label>
-                      {showAiPanel && formData.title && (
-                        <button
-                          type="button"
-                          onClick={generateRequirements}
-                          disabled={aiLoading.requirements}
-                          className="flex items-center gap-1 text-xs px-2 py-1 rounded transition-all hover:scale-105"
-                          style={{
-                            backgroundColor: ColorPalette.secondary + '20',
-                            color: ColorPalette.secondary
-                          }}
-                        >
-                          {aiLoading.requirements ? (
-                            <RefreshCw className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <FileText className="h-3 w-3" />
-                          )}
-                          <span>AI Generate</span>
-                        </button>
-                      )}
-                    </div>
-                    <textarea
-                      name="requirements"
-                      value={formData.requirements}
-                      onChange={handleChange}
-                      placeholder="List the education, experience, skills, and qualifications needed..."
-                      rows="5"
-                      className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 resize-none transition-colors"
-                      style={{
-                        borderColor: errors.requirements ? ColorPalette.error : ColorPalette.gray300,
-                        backgroundColor: errors.requirements ? `${ColorPalette.error}05` : ColorPalette.background,
-                        color: ColorPalette.text,
-                        focusRingColor: errors.requirements ? ColorPalette.error : ColorPalette.primary
-                      }}
-                    />
-                    {errors.requirements && (
-                      <p className="text-sm mt-2 font-medium flex items-center gap-1" style={{ color: ColorPalette.error }}>
-                        <AlertCircle className="h-4 w-4" />
-                        {errors.requirements}
-                      </p>
-                    )}
-                  </div>
+                  {/* Rest of the form continues with existing logic... */}
+                  {/* Job Details */}
+                  <div className="space-y-6">
+                    <h2 className="text-xl font-semibold flex items-center gap-2" style={{ color: ColorPalette.text }}>
+                      <FileText className="h-5 w-5" style={{ color: ColorPalette.primary }} />
+                      Job Details
+                    </h2>
 
-                  {/* Skills with AI suggestions */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="block text-sm font-medium" style={{ color: ColorPalette.gray700 }}>
-                        Required Skills
-                      </label>
-                      {showAiPanel && formData.title && (
-                        <button
-                          type="button"
-                          onClick={suggestSkills}
-                          disabled={aiLoading.skills}
-                          className="flex items-center gap-1 text-xs px-2 py-1 rounded transition-all hover:scale-105"
+                    {/* Job Type and Industry */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                          Job Type *
+                        </label>
+                        <select
+                          name="jobType"
+                          value={formData.jobType}
+                          onChange={handleChange}
+                          className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2"
                           style={{
-                            backgroundColor: ColorPalette.success + '20',
-                            color: ColorPalette.success
+                            borderColor: ColorPalette.gray300,
+                            backgroundColor: ColorPalette.background,
+                            color: ColorPalette.text
                           }}
                         >
-                          {aiLoading.skills ? (
-                            <RefreshCw className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Target className="h-3 w-3" />
+                          {jobTypeOptions.map(type => (
+                            <option key={type} value={type}>{type}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                          Industry * {formData.industry && (
+                            <span className="text-xs font-normal" style={{ color: ColorPalette.success }}>
+                              (Auto-filled from profile)
+                            </span>
                           )}
-                          <span>AI Suggest</span>
-                        </button>
-                      )}
+                        </label>
+                        <select
+                          name="industry"
+                          value={formData.industry}
+                          onChange={handleChange}
+                          className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-300"
+                          style={{
+                            borderColor: errors.industry ? '#ef4444' : ColorPalette.gray300,
+                            backgroundColor: ColorPalette.background,
+                            color: ColorPalette.text,
+                            boxShadow: errors.industry ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
+                          }}
+                        >
+                          <option value="">Select Industry</option>
+                          {industryOptions.map(industry => (
+                            <option key={industry} value={industry}>{industry}</option>
+                          ))}
+                        </select>
+                        {errors.industry && (
+                          <div style={{
+                            marginTop: '6px',
+                            padding: '8px 12px',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            border: '1px solid rgba(239, 68, 68, 0.3)',
+                            borderRadius: '6px',
+                            fontSize: '13px',
+                            color: '#dc2626',
+                            lineHeight: '1.4'
+                          }}>
+                            <strong>Industry required!</strong>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex gap-2 mb-3">
-                      <input
-                        type="text"
-                        value={newSkill}
-                        onChange={(e) => setNewSkill(e.target.value)}
-                        placeholder="Enter a skill"
-                        className="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2"
-                        style={{
-                          borderColor: ColorPalette.gray300,
-                          backgroundColor: ColorPalette.background,
-                          color: ColorPalette.text
-                        }}
-                        onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
-                      />
-                      <button
-                        type="button"
-                        onClick={addSkill}
-                        className="px-4 py-2 rounded-lg flex items-center gap-2"
-                        style={{ backgroundColor: ColorPalette.primary, color: 'white' }}
-                      >
-                        <PlusCircle className="h-4 w-4" />
-                        Add
-                      </button>
+
+                    {/* Category and Deadline */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                          Category * {formData.category && (
+                            <span className="text-xs font-normal" style={{ color: ColorPalette.success }}>
+                              (Auto-filled from profile)
+                            </span>
+                          )}
+                        </label>
+                        <select
+                          name="category"
+                          value={formData.category}
+                          onChange={handleChange}
+                          className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-300"
+                          style={{
+                            borderColor: errors.category ? '#ef4444' : ColorPalette.gray300,
+                            backgroundColor: ColorPalette.background,
+                            color: ColorPalette.text,
+                            boxShadow: errors.category ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
+                          }}
+                        >
+                          <option value="">Select Category</option>
+                          {categoryOptions.map(category => (
+                            <option key={category} value={category}>{category}</option>
+                          ))}
+                        </select>
+                        {errors.category && (
+                          <div style={{
+                            marginTop: '6px',
+                            padding: '8px 12px',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            border: '1px solid rgba(239, 68, 68, 0.3)',
+                            borderRadius: '6px',
+                            fontSize: '13px',
+                            color: '#dc2626',
+                            lineHeight: '1.4'
+                          }}>
+                            <strong>Category required!</strong>
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                          Application Deadline *
+                        </label>
+                        <input
+                          type="date"
+                          name="applicationDeadline"
+                          value={formData.applicationDeadline}
+                          onChange={handleChange}
+                          min={new Date().toISOString().split('T')[0]}
+                          className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-300"
+                          style={{
+                            borderColor: errors.applicationDeadline ? '#ef4444' : ColorPalette.gray300,
+                            backgroundColor: ColorPalette.background,
+                            color: ColorPalette.text,
+                            boxShadow: errors.applicationDeadline ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
+                          }}
+                        />
+                        {errors.applicationDeadline && (
+                          <div style={{
+                            marginTop: '6px',
+                            padding: '8px 12px',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            border: '1px solid rgba(239, 68, 68, 0.3)',
+                            borderRadius: '6px',
+                            fontSize: '13px',
+                            color: '#dc2626',
+                            lineHeight: '1.4'
+                          }}>
+                            <strong>Deadline required!</strong>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    {formData.skills.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {formData.skills.map((skill, index) => (
-                          <span
-                            key={index}
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm"
+
+                    {/* Salary with AI suggestion hint */}
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-lg font-semibold flex items-center gap-2" style={{ color: ColorPalette.text }}>
+                          <DollarSign className="h-5 w-5" style={{ color: ColorPalette.primary }} />
+                          Salary Range *
+                        </h3>
+                        {showAiPanel && formData.title && formData.location.city && (
+                          <button
+                            type="button"
+                            onClick={suggestSalary}
+                            disabled={aiLoading.salary}
+                            className="flex items-center gap-1 text-xs px-2 py-1 rounded transition-all hover:scale-105"
                             style={{
-                              backgroundColor: `${ColorPalette.primary}20`,
+                              backgroundColor: ColorPalette.warning + '20',
+                              color: ColorPalette.warning
+                            }}
+                          >
+                            {aiLoading.salary ? (
+                              <RefreshCw className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Zap className="h-3 w-3" />
+                            )}
+                            <span>AI Suggest</span>
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                            Min Salary *
+                          </label>
+                          <input
+                            type="number"
+                            name="salary.min"
+                            value={formData.salary.min}
+                            onChange={handleChange}
+                            placeholder="50000"
+                            className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-300"
+                            style={{
+                              borderColor: errors['salary.min'] ? '#ef4444' : ColorPalette.gray300,
+                              backgroundColor: ColorPalette.background,
+                              color: ColorPalette.text,
+                              boxShadow: errors['salary.min'] ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
+                            }}
+                          />
+                          {errors['salary.min'] && (
+                            <div style={{
+                              marginTop: '6px',
+                              padding: '8px 12px',
+                              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              borderRadius: '6px',
+                              fontSize: '13px',
+                              color: '#dc2626',
+                              lineHeight: '1.4'
+                            }}>
+                              <strong>Min salary required!</strong>
+                            </div>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                            Max Salary *
+                          </label>
+                          <input
+                            type="number"
+                            name="salary.max"
+                            value={formData.salary.max}
+                            onChange={handleChange}
+                            placeholder="80000"
+                            className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-300"
+                            style={{
+                              borderColor: errors['salary.max'] ? '#ef4444' : ColorPalette.gray300,
+                              backgroundColor: ColorPalette.background,
+                              color: ColorPalette.text,
+                              boxShadow: errors['salary.max'] ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
+                            }}
+                          />
+                          {errors['salary.max'] && (
+                            <div style={{
+                              marginTop: '6px',
+                              padding: '8px 12px',
+                              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              borderRadius: '6px',
+                              fontSize: '13px',
+                              color: '#dc2626',
+                              lineHeight: '1.4'
+                            }}>
+                              <strong>Max salary required!</strong>
+                            </div>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                            Currency
+                          </label>
+                          <select
+                            name="salary.currency"
+                            value={formData.salary.currency}
+                            onChange={handleChange}
+                            className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2"
+                            style={{
+                              borderColor: ColorPalette.gray300,
+                              backgroundColor: ColorPalette.background,
+                              color: ColorPalette.text
+                            }}
+                          >
+                            {currencyOptions.map(currency => (
+                              <option key={currency.value} value={currency.value}>{currency.label}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                            Period
+                          </label>
+                          <select
+                            name="salary.period"
+                            value={formData.salary.period}
+                            onChange={handleChange}
+                            className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2"
+                            style={{
+                              borderColor: ColorPalette.gray300,
+                              backgroundColor: ColorPalette.background,
+                              color: ColorPalette.text
+                            }}
+                          >
+                            {periodOptions.map(period => (
+                              <option key={period.value} value={period.value}>{period.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Experience */}
+                    <div>
+                      <h3 className="text-lg font-semibold mb-3 flex items-center gap-2" style={{ color: ColorPalette.text }}>
+                        <Clock className="h-5 w-5" style={{ color: ColorPalette.primary }} />
+                        Experience Required *
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                            Minimum Years *
+                          </label>
+                          <input
+                            type="number"
+                            name="experience.min"
+                            value={formData.experience.min}
+                            onChange={handleChange}
+                            placeholder="0"
+                            min="0"
+                            className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-300"
+                            style={{
+                              borderColor: errors['experience.min'] ? '#ef4444' : ColorPalette.gray300,
+                              backgroundColor: ColorPalette.background,
+                              color: ColorPalette.text,
+                              boxShadow: errors['experience.min'] ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
+                            }}
+                          />
+                          {errors['experience.min'] && (
+                            <div style={{
+                              marginTop: '6px',
+                              padding: '8px 12px',
+                              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              borderRadius: '6px',
+                              fontSize: '13px',
+                              color: '#dc2626',
+                              lineHeight: '1.4'
+                            }}>
+                              <strong>Min experience required!</strong>
+                            </div>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                            Maximum Years *
+                          </label>
+                          <input
+                            type="number"
+                            name="experience.max"
+                            value={formData.experience.max}
+                            onChange={handleChange}
+                            placeholder="5"
+                            min="0"
+                            className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-300"
+                            style={{
+                              borderColor: errors['experience.max'] ? '#ef4444' : ColorPalette.gray300,
+                              backgroundColor: ColorPalette.background,
+                              color: ColorPalette.text,
+                              boxShadow: errors['experience.max'] ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
+                            }}
+                          />
+                          {errors['experience.max'] && (
+                            <div style={{
+                              marginTop: '6px',
+                              padding: '8px 12px',
+                              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              borderRadius: '6px',
+                              fontSize: '13px',
+                              color: '#dc2626',
+                              lineHeight: '1.4'
+                            }}>
+                              <strong>Max experience required!</strong>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Job Content with AI assistance */}
+                  <div className="space-y-6">
+                    <h2 className="text-xl font-semibold" style={{ color: ColorPalette.text }}>
+                      Job Content
+                    </h2>
+
+                    {/* Description with AI generation */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-sm font-medium" style={{ color: ColorPalette.gray700 }}>
+                          Job Description *
+                        </label>
+                        {showAiPanel && formData.title && (
+                          <button
+                            type="button"
+                            onClick={generateJobDescription}
+                            disabled={aiLoading.description}
+                            className="flex items-center gap-1 text-xs px-2 py-1 rounded transition-all hover:scale-105"
+                            style={{
+                              backgroundColor: ColorPalette.primary + '20',
                               color: ColorPalette.primary
                             }}
                           >
-                            {skill}
-                            <button
-                              type="button"
-                              onClick={() => removeSkill(index)}
-                              className="hover:bg-red-200 rounded-full p-1"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </span>
-                        ))}
+                            {aiLoading.description ? (
+                              <RefreshCw className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Wand2 className="h-3 w-3" />
+                            )}
+                            <span>AI Generate</span>
+                          </button>
+                        )}
                       </div>
-                    )}
-                  </div>
-
-                  {/* Benefits */}
-                  <div>
-                    <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
-                      Benefits & Perks
-                    </label>
-                    <div className="flex gap-2 mb-3">
-                      <input
-                        type="text"
-                        value={newBenefit}
-                        onChange={(e) => setNewBenefit(e.target.value)}
-                        placeholder="Enter a benefit"
-                        className="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2"
+                      <textarea
+                        name="description"
+                        value={formData.description}
+                        onChange={handleChange}
+                        placeholder="Describe the role, responsibilities, and what makes this position exciting..."
+                        rows="6"
+                        className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 resize-none transition-all duration-300"
                         style={{
-                          borderColor: ColorPalette.gray300,
+                          borderColor: errors.description ? '#ef4444' : ColorPalette.gray300,
                           backgroundColor: ColorPalette.background,
-                          color: ColorPalette.text
+                          color: ColorPalette.text,
+                          boxShadow: errors.description ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
                         }}
-                        onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addBenefit())}
                       />
-                      <button
-                        type="button"
-                        onClick={addBenefit}
-                        className="px-4 py-2 rounded-lg flex items-center gap-2"
-                        style={{ backgroundColor: ColorPalette.primary, color: 'white' }}
-                      >
-                        <PlusCircle className="h-4 w-4" />
-                        Add
-                      </button>
+                      {errors.description && (
+                        <div style={{
+                          marginTop: '6px',
+                          padding: '8px 12px',
+                          backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                          border: '1px solid rgba(239, 68, 68, 0.3)',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          color: '#dc2626',
+                          lineHeight: '1.4'
+                        }}>
+                          <strong>Description required!</strong>
+                        </div>
+                      )}
                     </div>
-                    {formData.benefits.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {formData.benefits.map((benefit, index) => (
-                          <span
-                            key={index}
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm"
+
+                    {/* Requirements with AI generation */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-sm font-medium" style={{ color: ColorPalette.gray700 }}>
+                          Requirements *
+                        </label>
+                        {showAiPanel && formData.title && (
+                          <button
+                            type="button"
+                            onClick={generateRequirements}
+                            disabled={aiLoading.requirements}
+                            className="flex items-center gap-1 text-xs px-2 py-1 rounded transition-all hover:scale-105"
                             style={{
-                              backgroundColor: `${ColorPalette.success}20`,
+                              backgroundColor: ColorPalette.secondary + '20',
+                              color: ColorPalette.secondary
+                            }}
+                          >
+                            {aiLoading.requirements ? (
+                              <RefreshCw className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <FileText className="h-3 w-3" />
+                            )}
+                            <span>AI Generate</span>
+                          </button>
+                        )}
+                      </div>
+                      <textarea
+                        name="requirements"
+                        value={formData.requirements}
+                        onChange={handleChange}
+                        placeholder="List the education, experience, skills, and qualifications needed..."
+                        rows="5"
+                        className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 resize-none transition-all duration-300"
+                        style={{
+                          borderColor: errors.requirements ? '#ef4444' : ColorPalette.gray300,
+                          backgroundColor: ColorPalette.background,
+                          color: ColorPalette.text,
+                          boxShadow: errors.requirements ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : 'none'
+                        }}
+                      />
+                      {errors.requirements && (
+                        <div style={{
+                          marginTop: '6px',
+                          padding: '8px 12px',
+                          backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                          border: '1px solid rgba(239, 68, 68, 0.3)',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          color: '#dc2626',
+                          lineHeight: '1.4'
+                        }}>
+                          <strong>Requirements required!</strong>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Skills with AI suggestions */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-sm font-medium" style={{ color: ColorPalette.gray700 }}>
+                          Required Skills
+                        </label>
+                        {showAiPanel && formData.title && (
+                          <button
+                            type="button"
+                            onClick={suggestSkills}
+                            disabled={aiLoading.skills}
+                            className="flex items-center gap-1 text-xs px-2 py-1 rounded transition-all hover:scale-105"
+                            style={{
+                              backgroundColor: ColorPalette.success + '20',
                               color: ColorPalette.success
                             }}
                           >
-                            {benefit}
-                            <button
-                              type="button"
-                              onClick={() => removeBenefit(index)}
-                              className="hover:bg-red-200 rounded-full p-1"
+                            {aiLoading.skills ? (
+                              <RefreshCw className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Target className="h-3 w-3" />
+                            )}
+                            <span>AI Suggest</span>
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex gap-2 mb-3">
+                        <input
+                          type="text"
+                          value={newSkill}
+                          onChange={(e) => setNewSkill(e.target.value)}
+                          placeholder="Enter a skill"
+                          className="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2"
+                          style={{
+                            borderColor: ColorPalette.gray300,
+                            backgroundColor: ColorPalette.background,
+                            color: ColorPalette.text
+                          }}
+                          onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
+                        />
+                        <button
+                          type="button"
+                          onClick={addSkill}
+                          className="px-4 py-2 rounded-lg flex items-center gap-2"
+                          style={{ backgroundColor: ColorPalette.primary, color: 'white' }}
+                        >
+                          <PlusCircle className="h-4 w-4" />
+                          Add
+                        </button>
+                      </div>
+                      {formData.skills.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {formData.skills.map((skill, index) => (
+                            <span
+                              key={index}
+                              className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm"
+                              style={{
+                                backgroundColor: `${ColorPalette.primary}20`,
+                                color: ColorPalette.primary
+                              }}
                             >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </span>
-                        ))}
+                              {skill}
+                              <button
+                                type="button"
+                                onClick={() => removeSkill(index)}
+                                className="hover:bg-red-200 rounded-full p-1"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Benefits */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: ColorPalette.gray700 }}>
+                        Benefits & Perks
+                      </label>
+                      <div className="flex gap-2 mb-3">
+                        <input
+                          type="text"
+                          value={newBenefit}
+                          onChange={(e) => setNewBenefit(e.target.value)}
+                          placeholder="Enter a benefit"
+                          className="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2"
+                          style={{
+                            borderColor: ColorPalette.gray300,
+                            backgroundColor: ColorPalette.background,
+                            color: ColorPalette.text
+                          }}
+                          onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addBenefit())}
+                        />
+                        <button
+                          type="button"
+                          onClick={addBenefit}
+                          className="px-4 py-2 rounded-lg flex items-center gap-2"
+                          style={{ backgroundColor: ColorPalette.primary, color: 'white' }}
+                        >
+                          <PlusCircle className="h-4 w-4" />
+                          Add
+                        </button>
                       </div>
-                    )}
+                      {formData.benefits.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {formData.benefits.map((benefit, index) => (
+                            <span
+                              key={index}
+                              className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm"
+                              style={{
+                                backgroundColor: `${ColorPalette.success}20`,
+                                color: ColorPalette.success
+                              }}
+                            >
+                              {benefit}
+                              <button
+                                type="button"
+                                onClick={() => removeBenefit(index)}
+                                className="hover:bg-red-200 rounded-full p-1"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Job Features */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <label className="flex items-center gap-3 cursor-pointer p-4 border rounded-lg">
+                        <input
+                          type="checkbox"
+                          name="isFeatured"
+                          checked={formData.isFeatured}
+                          onChange={handleChange}
+                          className="w-5 h-5"
+                          style={{ accentColor: ColorPalette.primary }}
+                        />
+                        <div>
+                          <span className="font-medium" style={{ color: ColorPalette.text }}>Featured Job</span>
+                          <p className="text-sm" style={{ color: ColorPalette.gray600 }}>
+                            Highlight this job for increased visibility
+                          </p>
+                        </div>
+                      </label>
+
+                      <label className="flex items-center gap-3 cursor-pointer p-4 border rounded-lg">
+                        <input
+                          type="checkbox"
+                          name="isUrgent"
+                          checked={formData.isUrgent}
+                          onChange={handleChange}
+                          className="w-5 h-5"
+                          style={{ accentColor: ColorPalette.error }}
+                        />
+                        <div>
+                          <span className="font-medium" style={{ color: ColorPalette.text }}>Urgent Hiring</span>
+                          <p className="text-sm" style={{ color: ColorPalette.gray600 }}>
+                            Mark as urgent to attract immediate applications
+                          </p>
+                        </div>
+                      </label>
+                    </div>
                   </div>
+                </form>
+              )}
 
-                  {/* Job Features */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <label className="flex items-center gap-3 cursor-pointer p-4 border rounded-lg">
-                      <input
-                        type="checkbox"
-                        name="isFeatured"
-                        checked={formData.isFeatured}
-                        onChange={handleChange}
-                        className="w-5 h-5"
-                        style={{ accentColor: ColorPalette.primary }}
-                      />
-                      <div>
-                        <span className="font-medium" style={{ color: ColorPalette.text }}>Featured Job</span>
-                        <p className="text-sm" style={{ color: ColorPalette.gray600 }}>
-                          Highlight this job for increased visibility
-                        </p>
-                      </div>
-                    </label>
+              {/* Enhanced Action Buttons */}
+              <div className="flex justify-between items-center pt-6 border-t mt-8" style={{ borderColor: ColorPalette.gray200 }}>
+                <button
+                  type="button"
+                  onClick={() => navigate('/employer-dashboard')}
+                  className="flex items-center gap-2 px-6 py-3 border rounded-lg font-medium transition-all hover:scale-105"
+                  style={{
+                    borderColor: ColorPalette.gray300,
+                    color: ColorPalette.gray700,
+                    backgroundColor: ColorPalette.background
+                  }}
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Cancel
+                </button>
 
-                    <label className="flex items-center gap-3 cursor-pointer p-4 border rounded-lg">
-                      <input
-                        type="checkbox"
-                        name="isUrgent"
-                        checked={formData.isUrgent}
-                        onChange={handleChange}
-                        className="w-5 h-5"
-                        style={{ accentColor: ColorPalette.error }}
-                      />
-                      <div>
-                        <span className="font-medium" style={{ color: ColorPalette.text }}>Urgent Hiring</span>
-                        <p className="text-sm" style={{ color: ColorPalette.gray600 }}>
-                          Mark as urgent to attract immediate applications
-                        </p>
-                      </div>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Submit Buttons */}
-                <div className="flex justify-between items-center pt-6 border-t" style={{ borderColor: ColorPalette.gray200 }}>
+                <div className="flex gap-3">
+                  {/* Save as Draft Button */}
                   <button
                     type="button"
-                    onClick={() => navigate('/employer-dashboard')}
-                    className="flex items-center gap-2 px-6 py-3 border rounded-lg font-medium transition-all hover:scale-105"
+                    onClick={() => handleActionConfirm('draft')}
+                    disabled={isSavingDraft || isSubmitting}
+                    className="flex items-center gap-2 px-6 py-3 border rounded-lg font-medium transition-all hover:scale-105 disabled:opacity-50"
                     style={{
-                      borderColor: ColorPalette.gray300,
-                      color: ColorPalette.gray700,
+                      borderColor: ColorPalette.secondary,
+                      color: ColorPalette.secondary,
                       backgroundColor: ColorPalette.background
                     }}
                   >
-                    <ArrowLeft className="h-4 w-4" />
-                    Cancel
+                    {isSavingDraft ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2" style={{ borderColor: ColorPalette.secondary }}></div>
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Bookmark className="h-4 w-4" />
+                        Save as Draft
+                      </>
+                    )}
                   </button>
 
+                  {/* Enhanced Post Job Button */}
                   <button
-                    type="submit"
-                    disabled={isSubmitting}
+                    type="button"
+                    onClick={() => handleActionConfirm('post')}
+                    disabled={isSubmitting || isSavingDraft}
                     className="flex items-center gap-2 px-8 py-3 rounded-lg font-medium transition-all hover:scale-105 disabled:opacity-50"
                     style={{
                       backgroundColor: ColorPalette.primary,
@@ -1714,153 +2331,239 @@ const PostJob = () => {
                     {isSubmitting ? (
                       <>
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                        Posting Job...
+                        Publishing...
                       </>
                     ) : (
                       <>
-                        <Save className="h-4 w-4" />
+                        <Send className="h-4 w-4" />
                         Post Job
                       </>
                     )}
                   </button>
                 </div>
-              </form>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* AI Suggestions Modal */}
-        {showAiPanel && (aiSuggestions.description || aiSuggestions.requirements || aiSuggestions.skills.length > 0 || aiSuggestions.salaryRange || aiSuggestions.optimization) && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-xl p-6 max-w-2xl w-full max-h-96 overflow-y-auto" style={{ backgroundColor: ColorPalette.background }}>
+        {/* AI Suggestions Panel Modal */}
+        {showAiPanel && Object.values(aiSuggestions).some(suggestion => 
+          suggestion && (Array.isArray(suggestion) ? suggestion.length > 0 : suggestion !== '')
+        ) && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="rounded-xl shadow-xl border p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto" style={{ 
+              backgroundColor: ColorPalette.background 
+            }}>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold flex items-center gap-2" style={{ color: ColorPalette.text }}>
-                  <Sparkles className="h-5 w-5" style={{ color: ColorPalette.primary }} />
-                  AI Suggestions
-                </h3>
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-6 w-6" style={{ color: ColorPalette.primary }} />
+                  <h3 className="text-lg font-semibold" style={{ color: ColorPalette.text }}>
+                    AI Suggestions
+                  </h3>
+                </div>
                 <button
                   onClick={() => setShowAiPanel(false)}
-                  className="p-2 rounded-lg"
-                  style={{ backgroundColor: ColorPalette.gray100 }}
+                  className="p-2 rounded-lg hover:bg-gray-100"
+                  style={{ color: ColorPalette.gray500 }}
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
 
-              {/* Description Suggestion */}
-              {aiSuggestions.description && (
-                <div className="mb-4 p-4 rounded-lg" style={{ backgroundColor: ColorPalette.primary + '10' }}>
-                  <h4 className="font-semibold mb-2" style={{ color: ColorPalette.primary }}>
-                    Suggested Job Description
-                  </h4>
-                  <p className="text-sm mb-3" style={{ color: ColorPalette.text }}>
-                    {aiSuggestions.description}
-                  </p>
-                  <button
-                    onClick={() => applySuggestion('description', aiSuggestions.description)}
-                    className="px-4 py-2 rounded-lg text-sm font-medium"
-                    style={{ backgroundColor: ColorPalette.primary, color: 'white' }}
-                  >
-                    Apply Description
-                  </button>
-                </div>
-              )}
-
-              {/* Requirements Suggestion */}
-              {aiSuggestions.requirements && (
-                <div className="mb-4 p-4 rounded-lg" style={{ backgroundColor: ColorPalette.secondary + '10' }}>
-                  <h4 className="font-semibold mb-2" style={{ color: ColorPalette.secondary }}>
-                    Suggested Requirements
-                  </h4>
-                  <p className="text-sm mb-3" style={{ color: ColorPalette.text }}>
-                    {aiSuggestions.requirements}
-                  </p>
-                  <button
-                    onClick={() => applySuggestion('requirements', aiSuggestions.requirements)}
-                    className="px-4 py-2 rounded-lg text-sm font-medium"
-                    style={{ backgroundColor: ColorPalette.secondary, color: 'white' }}
-                  >
-                    Apply Requirements
-                  </button>
-                </div>
-              )}
-
-              {/* Skills Suggestion */}
-              {aiSuggestions.skills.length > 0 && (
-                <div className="mb-4 p-4 rounded-lg" style={{ backgroundColor: ColorPalette.success + '10' }}>
-                  <h4 className="font-semibold mb-2" style={{ color: ColorPalette.success }}>
-                    Suggested Skills
-                  </h4>
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    {aiSuggestions.skills.map((skill, index) => (
-                      <span
-                        key={index}
-                        className="px-2 py-1 rounded text-xs"
+              <div className="space-y-4">
+                {/* Description Suggestion */}
+                {aiSuggestions.description && (
+                  <div className="p-4 rounded-lg border" style={{ 
+                    backgroundColor: ColorPalette.primary + '10',
+                    borderColor: ColorPalette.primary + '20'
+                  }}>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium" style={{ color: ColorPalette.primary }}>
+                        Suggested Job Description
+                      </h4>
+                      <button
+                        onClick={() => applySuggestion('description', aiSuggestions.description)}
+                        className="px-3 py-1 rounded text-sm font-medium"
                         style={{
-                          backgroundColor: ColorPalette.success + '20',
-                          color: ColorPalette.success
+                          backgroundColor: ColorPalette.primary,
+                          color: ColorPalette.background
                         }}
                       >
-                        {skill}
-                      </span>
-                    ))}
+                        Apply
+                      </button>
+                    </div>
+                    <div className="text-sm whitespace-pre-wrap" style={{ color: ColorPalette.gray700 }}>
+                      {aiSuggestions.description}
+                    </div>
                   </div>
-                  <button
-                    onClick={() => applySuggestion('skills', aiSuggestions.skills)}
-                    className="px-4 py-2 rounded-lg text-sm font-medium"
-                    style={{ backgroundColor: ColorPalette.success, color: 'white' }}
-                  >
-                    Add Skills
-                  </button>
-                </div>
-              )}
+                )}
 
-              {/* Salary Suggestion */}
-              {aiSuggestions.salaryRange && (
-                <div className="mb-4 p-4 rounded-lg" style={{ backgroundColor: ColorPalette.warning + '10' }}>
-                  <h4 className="font-semibold mb-2" style={{ color: ColorPalette.warning }}>
-                    Market Salary Range
-                  </h4>
-                  <p className="text-sm mb-3" style={{ color: ColorPalette.text }}>
-                    ${aiSuggestions.salaryRange.min?.toLocaleString()} - ${aiSuggestions.salaryRange.max?.toLocaleString()} {formData.salary.currency} {formData.salary.period}
-                  </p>
-                  <button
-                    onClick={() => applySuggestion('salary', aiSuggestions.salaryRange)}
-                    className="px-4 py-2 rounded-lg text-sm font-medium"
-                    style={{ backgroundColor: ColorPalette.warning, color: 'white' }}
-                  >
-                    Apply Salary Range
-                  </button>
-                </div>
-              )}
+                {/* Requirements Suggestion */}
+                {aiSuggestions.requirements && (
+                  <div className="p-4 rounded-lg border" style={{ 
+                    backgroundColor: ColorPalette.secondary + '10',
+                    borderColor: ColorPalette.secondary + '20'
+                  }}>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium" style={{ color: ColorPalette.secondary }}>
+                        Suggested Requirements
+                      </h4>
+                      <button
+                        onClick={() => applySuggestion('requirements', aiSuggestions.requirements)}
+                        className="px-3 py-1 rounded text-sm font-medium"
+                        style={{
+                          backgroundColor: ColorPalette.secondary,
+                          color: ColorPalette.background
+                        }}
+                      >
+                        Apply
+                      </button>
+                    </div>
+                    <div className="text-sm whitespace-pre-wrap" style={{ color: ColorPalette.gray700 }}>
+                      {aiSuggestions.requirements}
+                    </div>
+                  </div>
+                )}
 
-              {/* Optimization Suggestion */}
-              {aiSuggestions.optimization && (
-                <div className="p-4 rounded-lg" style={{ backgroundColor: ColorPalette.error + '10' }}>
-                  <h4 className="font-semibold mb-2" style={{ color: ColorPalette.error }}>
-                    Content Optimization
-                  </h4>
-                  <div className="text-sm space-y-2" style={{ color: ColorPalette.text }}>
-                    {aiSuggestions.optimization.suggestions?.map((suggestion, index) => (
-                      <div key={index} className="flex items-start gap-2">
-                        <span className="text-xs font-medium px-2 py-1 rounded" style={{
-                          backgroundColor: suggestion.type === 'warning' ? ColorPalette.warning + '20' : ColorPalette.success + '20',
-                          color: suggestion.type === 'warning' ? ColorPalette.warning : ColorPalette.success
-                        }}>
-                          {suggestion.type}
+                {/* Skills Suggestion */}
+                {aiSuggestions.skills && aiSuggestions.skills.length > 0 && (
+                  <div className="p-4 rounded-lg border" style={{ 
+                    backgroundColor: ColorPalette.success + '10',
+                    borderColor: ColorPalette.success + '20'
+                  }}>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium" style={{ color: ColorPalette.success }}>
+                        Suggested Skills
+                      </h4>
+                      <button
+                        onClick={() => applySuggestion('skills', aiSuggestions.skills)}
+                        className="px-3 py-1 rounded text-sm font-medium"
+                        style={{
+                          backgroundColor: ColorPalette.success,
+                          color: ColorPalette.background
+                        }}
+                      >
+                        Add All
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {aiSuggestions.skills.map((skill, index) => (
+                        <span
+                          key={index}
+                          className="px-3 py-1 rounded-full text-sm"
+                          style={{
+                            backgroundColor: ColorPalette.success + '20',
+                            color: ColorPalette.success
+                          }}
+                        >
+                          {skill}
                         </span>
-                        <span>{suggestion.message}</span>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+
+                {/* Salary Suggestion */}
+                {aiSuggestions.salaryRange && (
+                  <div className="p-4 rounded-lg border" style={{ 
+                    backgroundColor: ColorPalette.warning + '10',
+                    borderColor: ColorPalette.warning + '20'
+                  }}>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium" style={{ color: ColorPalette.warning }}>
+                        Market Salary Range
+                      </h4>
+                      <button
+                        onClick={() => applySuggestion('salary', aiSuggestions.salaryRange)}
+                        className="px-3 py-1 rounded text-sm font-medium"
+                        style={{
+                          backgroundColor: ColorPalette.warning,
+                          color: ColorPalette.background
+                        }}
+                      >
+                        Apply
+                      </button>
+                    </div>
+                    <div className="text-sm" style={{ color: ColorPalette.gray700 }}>
+                      <div className="flex justify-between">
+                        <span>Minimum:</span>
+                        <span className="font-medium">${parseInt(aiSuggestions.salaryRange.min).toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Maximum:</span>
+                        <span className="font-medium">${parseInt(aiSuggestions.salaryRange.max).toLocaleString()}</span>
+                      </div>
+                      <div className="mt-2 text-xs" style={{ color: ColorPalette.gray600 }}>
+                        Based on market data for {formData.title} in {formData.location.city}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Optimization Analysis */}
+                {aiSuggestions.optimization && (
+                  <div className="p-4 rounded-lg border" style={{ 
+                    backgroundColor: ColorPalette.error + '10',
+                    borderColor: ColorPalette.error + '20'
+                  }}>
+                    <h4 className="font-medium mb-2" style={{ color: ColorPalette.error }}>
+                      Content Optimization Analysis
+                    </h4>
+                    <div className="space-y-2 text-sm" style={{ color: ColorPalette.gray700 }}>
+                      {aiSuggestions.optimization.seoScore && (
+                        <div className="flex justify-between">
+                          <span>SEO Score:</span>
+                          <span className="font-medium">{aiSuggestions.optimization.seoScore}/100</span>
+                        </div>
+                      )}
+                      {aiSuggestions.optimization.biasScore && (
+                        <div className="flex justify-between">
+                          <span>Bias Score:</span>
+                          <span className="font-medium">{aiSuggestions.optimization.biasScore}/100</span>
+                        </div>
+                      )}
+                      {aiSuggestions.optimization.suggestions && (
+                        <div className="mt-2">
+                          <div className="font-medium mb-1">Suggestions:</div>
+                          <ul className="list-disc list-inside space-y-1">
+                            {aiSuggestions.optimization.suggestions.map((suggestion, index) => (
+                              <li key={index}>{suggestion}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-6 text-center">
+                <button
+                  onClick={() => {
+                    setAiSuggestions({
+                      description: '',
+                      requirements: '',
+                      skills: [],
+                      salaryRange: null,
+                      optimization: null
+                    });
+                    setShowAiPanel(false);
+                  }}
+                  className="px-4 py-2 rounded-lg font-medium"
+                  style={{
+                    backgroundColor: ColorPalette.gray200,
+                    color: ColorPalette.gray700
+                  }}
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         )}
       </div>
     </div>
   );
-};
+};  
 
 export default PostJob;
