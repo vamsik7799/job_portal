@@ -20,7 +20,10 @@ import Signup from './pages/Signup';
 import EmployerDashboard from './pages/EmployerDashboard';
 import CompanyProfile from './pages/CompanyProfile'; 
 import SignupSuccess from './pages/SignupSuccess';
-import JobSeekerDashboard from './pages/JobSeekerDashboard';
+//import JobSeekerDashboard from './pages/JobSeekerDashboard';
+import JobSeekerSummaryDashboard from './pages/JobSeekerSummaryDashboard';
+import JobSeekerProfile from './pages/JobSeekerProfile';
+import MyApplications from './pages/MyApplications';
 
 // Import global styles
 import './styles/globals.css';
@@ -71,7 +74,10 @@ function App() {
                   <Route path="/signup" element={<SignupSuccess />} />
 
                   {/* Job Seeker Routes */}
-                  <Route path="/jobseeker" element={<JobSeekerDashboard />} />
+                  <Route path="/jobseeker" element={<JobSeekerSummaryDashboard />} />
+                  <Route path="/my-applications" element={<MyApplications />} />
+                  <Route path="/find-jobs" element={<FindJobs />} />
+                  <Route path="/profile" element={<JobSeekerProfile />} />
 
                   {/* Employer-Protected Routes */}
                   <Route path="/employers" element={
