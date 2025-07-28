@@ -1,5 +1,5 @@
 Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
-├── .env 
+├── .env
 ├── README.md
 ├── backend
 │   ├── .env
@@ -34,7 +34,6 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   ├── auth.js
 │   │   ├── companies.js
 │   │   ├── dashboard.js
-│   │   ├── employer
 │   │   ├── jobs.js
 │   │   ├── profile.js
 │   │   └── recommendations.js
@@ -44,7 +43,7 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
 │   │   ├── googleAuth.js
 │   │   └── linkedinAuth.js
 │   └── utils
-│       └── jwt.js 
+│       └── jwt.js
 ├── package-lock.json
 ├── package.json
 ├── public
@@ -64,7 +63,9 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
     ├── components
     │   ├── LocationAutocomplete.js
     │   ├── common
-    │   │   └── ColorPalette.js
+    │   │   ├── ColorPalette.js
+    │   │   ├── FormField.js
+    │   │   └── StatusBadge.js
     │   └── layout
     │       ├── Footer.js
     │       └── Header.js
@@ -83,7 +84,8 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
     │   ├── Home.js.bak
     │   ├── JobList.js
     │   ├── JobSeekerDashboard copy.js
-    │   ├── JobSeekerDashboard.js
+    │   ├── JobSeekerProfile.js
+    │   ├── JobSeekerSummaryDashboard.js
     │   ├── Login.js
     │   ├── MyApplications.js
     │   ├── PostJob.js
@@ -95,5 +97,7 @@ Folder tree for: C:\Users\vamsi\OneDrive\Documents\WE_Job_Portal
     ├── services
     │   └── api.js
     ├── setupTests.js
-    └── styles
-        └── globals.css
+    ├── styles
+    │   └── globals.css
+    └── utils
+        └── logger.js
